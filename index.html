@@ -558,7 +558,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026102801;
+const APP_VER = 2026110501;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -2944,6 +2944,16 @@ function renderReview(){
 
 /* ═══════════ 학교 스펠링 — 부모가 넣는 학교 단어로 스펠링 시험 연습 ═══════════ */
 function seedSchool(){ return [
+{ id:"g3u2w3", nm:"Grade 3 Unit 2 Week 3 · Word Match (8단어)", ws:[
+ ["decision","결정, 결심 (명사)","making up one's mind","It was a hard decision to pick one toy."],
+ ["estimate","어림잡다, 추정하다 (동사)","to guess the cost, or size of something","Can you estimate how big the box is?"],
+ ["candidate","후보자 (명사)","a person taking part in an election","Each candidate gave a short speech."],
+ ["independent","독립적인, 남의 지배를 받지 않는 (형용사)","not controlled by anyone else","My big sister is independent and lives alone."],
+ ["announce","발표하다, 알리다 (동사)","to tell or declare officially","The principal will announce the winner today."],
+ ["government","정부 (명사)","the organization of a political unit","The government built a new bridge."],
+ ["convince","설득하다, 납득시키다 (동사)","to persuade someone to do something","I tried to convince Mom to get a puppy."],
+ ["elect","선출하다, 뽑다 (동사)","to select by voting","We will elect a class president tomorrow."]
+]},
 { id:"g3u2w2", nm:"Grade 3 Unit 2 Week 2 · Word Match (8단어)", ws:[
  ["inspect","자세히 살펴보다, 점검하다 (동사)","to look at closely","The teacher will inspect our homework."],
  ["photograph","사진 (명사)","a picture made by a camera","I took a photograph of my dog."],
@@ -2995,7 +3005,7 @@ function seedSchool(){ return [
  ["tumble","굴러떨어지다, 구르다 (동사)","To fall down suddenly and roll","The little boy tumbled off the swing but laughed."]
 ]}]; }
 /* 기본 세트가 늘어났을 때: 안 갖고 있는 세트만 앞에 끼워 넣는다 (한 번만 — 부모가 지운 건 안 되살림) */
-const SCHOOL_SEED_V = 5;
+const SCHOOL_SEED_V = 6;
 function topUpSchool(){
   if(S.schoolSeedV >= SCHOOL_SEED_V) return;
   const have = {};
