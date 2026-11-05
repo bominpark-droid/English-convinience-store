@@ -558,7 +558,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026110501;
+const APP_VER = 2026110502;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -701,6 +701,25 @@ function pickVoice(){
   if(S && S.voiceName){ const v=voices.find(x=>x.name===S.voiceName); if(v) return v; }
   const list = enVoices(); return list.length ? list[0] : null;
 }
+/* ── 「소리가 또 안 난다」 대비 (2026-11-05 대표 신고) — 되돌리지 말 것 ──
+   ① 소리 기록 SNDLOG: 어떤 길로 소리를 냈고 어디서 막혔는지 마지막 15줄을 남긴다 → 설정 > 소리 검사에 보인다.
+   ② 아이폰 오디오 세션: 평소엔 "playback"(무음 스위치·마이크 뒤 작은 소리 영향 줄이기), 마이크 쓰는 동안만 "play-and-record".
+      (navigator.audioSession — 아이폰 iOS 16.4 이상만 있다. 없으면 아무것도 안 한다)
+   ③ 기기 음성이 「말하는 중」으로 멈춰 버리는 아이폰 증상: 시작 신호(onstart)가 안 오면 비우고 한 번 더. */
+let SNDLOG = [];
+try{ SNDLOG = JSON.parse(localStorage.getItem("ecvs-sndlog")||"[]") || []; }catch(e){ SNDLOG = []; }
+function sndLog(m){
+  try{
+    const d = new Date(), p2 = x=>String(x).padStart(2,"0");
+    SNDLOG.push((d.getMonth()+1)+"/"+d.getDate()+" "+p2(d.getHours())+":"+p2(d.getMinutes())+":"+p2(d.getSeconds())+" "+m);
+    while(SNDLOG.length>15) SNDLOG.shift();
+    localStorage.setItem("ecvs-sndlog", JSON.stringify(SNDLOG));
+  }catch(e){}
+}
+let MICON = false;   /* 마이크(녹음·음성 인식)를 쓰는 중 */
+function setAudioMode(t){ try{ if(navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; }catch(e){} }
+function micMode(on){ MICON = !!on; setAudioMode(on ? "play-and-record" : "playback"); }
+let TTS_START_SEEN = false, TTS_LAST_START = 0;   /* 이 기기가 onstart 신호를 주는지, 마지막으로 소리가 시작된 때 */
 let CURA = null;
 const TTSCACHE = new Map();
 let ttsSeq = 0;   /* 소리 부탁 번호 — 늦게 온 소리를 버리는 데 쓴다 (speakServer 참고) */
@@ -725,15 +744,34 @@ function speakLocal(text, rate){
   try{ stopAudio(); }catch(e){}
   if(!voices.length) loadVoices();
   /* cancel() 바로 뒤에 speak() 하면 통째로 무시되는 기기가 있어 살짝 늦춘다 */
+  const st = {on:false};
+  const mk = function(){
+    const u = mkUtter(text, rate);
+    u.onstart = function(){ st.on = true; TTS_START_SEEN = true; TTS_LAST_START = Date.now(); };
+    u.onerror = function(e){ const k = (e && e.error) || ""; if(k!=="interrupted" && k!=="canceled") sndLog("기기 음성 오류 "+k); };
+    return u;
+  };
   ttsT = setTimeout(function(){
     try{ speechSynthesis.resume(); }catch(e){}   /* 아이폰이 멈춰 둔 상태 풀기 */
-    try{ speechSynthesis.speak(mkUtter(text, rate)); }catch(e){}
+    try{ speechSynthesis.speak(mk()); }catch(e){ sndLog("기기 음성 부르기 실패"); }
     /* 그래도 소리가 안 나가면 한 번만 더 시도 */
     ttsRetryT = setTimeout(function(){
       try{
         if(!speechSynthesis.speaking && !speechSynthesis.pending){
+          sndLog("기기 음성 무시됨 → 다시");
           speechSynthesis.resume();
-          speechSynthesis.speak(mkUtter(text, rate));
+          speechSynthesis.speak(mk());
+          return;
+        }
+        /* 「말하는 중」인데 시작 신호가 없다 = 아이폰에서 음성 줄이 멈춰 버린 상태. 비우고 한 번만 더.
+           (onstart 를 한 번이라도 받은 기기에서만 — 신호를 안 주는 기기에서 멀쩡한 소리를 끊지 않게) */
+        if(!st.on && TTS_START_SEEN){
+          ttsRetryT = setTimeout(function(){
+            if(st.on) return;
+            sndLog("기기 음성이 멈춰 있음 → 비우고 다시");
+            try{ speechSynthesis.cancel(); }catch(e){}
+            ttsT = setTimeout(function(){ try{ speechSynthesis.resume(); speechSynthesis.speak(mk()); }catch(e){} }, 80);
+          }, 900);
         }
       }catch(e){}
     }, 320);
@@ -794,16 +832,16 @@ async function speakServer(text, rate){
     catch(e){ b64 = null; }
   }
   if(my !== ttsSeq) return;            /* 그사이 다른 소리를 부탁했거나 화면을 떠났다 → 늦은 소리는 버린다 */
-  if(!b64){ speakLocal(text, rate); return; }
+  if(!b64){ sndLog("서버 음성 늦음·없음 → 기기 음성"); speakLocal(text, rate); return; }
   try{
     const a = new Audio("data:audio/mp3;base64," + b64);
     a.playbackRate = ((rate || (S && S.rate) || 0.85) + 0.15);
-    a.onerror = function(){ if(my===ttsSeq) speakLocal(text, rate); };
+    a.onerror = function(){ if(my===ttsSeq){ sndLog("서버 음성 파일 오류 → 기기 음성"); speakLocal(text, rate); } };
     CURA = a;
     const pr = a.play();
     /* 재생이 막히면(아이폰 자동재생 차단 등) 조용히 실패한다 → 기기 음성으로 대체 */
-    if(pr && pr.catch) pr.catch(function(){ if(my===ttsSeq) speakLocal(text, rate); });
-  }catch(e){ speakLocal(text, rate); }
+    if(pr && pr.then) pr.then(function(){ TTS_LAST_START = Date.now(); }, function(e){ if(my===ttsSeq){ sndLog("서버 음성 재생 막힘 "+((e&&e.name)||"")+" → 기기 음성"); speakLocal(text, rate); } });
+  }catch(e){ sndLog("서버 음성 재생 실패 → 기기 음성"); speakLocal(text, rate); }
 }
 
 /* ═══════════ 말하기 인식 (마이크 안 되면 자가 체크로 자동 전환) ═══════════ */
@@ -816,17 +854,18 @@ function listen(cb){
   let rec; try{ rec = new SRCls(); }catch(e){ micState="no"; cb(null); return; }
   rec.lang="en-US"; rec.interimResults=false; rec.maxAlternatives=5; rec.continuous=false;
   let done=false;
-  rec.onresult = ev=>{ if(done) return; done=true; recNow=null;
+  rec.onresult = ev=>{ if(done) return; done=true; recNow=null; micMode(false);
     const alts=[]; const rs=ev.results[0];
     for(let i=0;i<rs.length;i++) alts.push(rs[i].transcript);
     micState="ok"; cb(alts.join(" | ")); };
-  rec.onerror = ev=>{ if(done) return; done=true; recNow=null;
+  rec.onerror = ev=>{ if(done) return; done=true; recNow=null; micMode(false);
     if(ev.error==="not-allowed"||ev.error==="service-not-allowed"||ev.error==="audio-capture"){ micState="no"; cb(null); }
     else cb(""); };
-  rec.onend = ()=>{ if(!done){ done=true; recNow=null; cb(""); } };
-  try{ recNow=rec; rec.start(); }catch(e){ recNow=null; micState="no"; cb(null); }
+  rec.onend = ()=>{ micMode(false); if(!done){ done=true; recNow=null; cb(""); } };
+  micMode(true);
+  try{ recNow=rec; rec.start(); }catch(e){ recNow=null; micMode(false); micState="no"; cb(null); }
 }
-function stopListen(){ try{ if(recNow) recNow.abort(); }catch(e){} recNow=null; }
+function stopListen(){ const had = !!recNow; try{ if(recNow) recNow.abort(); }catch(e){} recNow=null; if(had && !BREC && !REC.busy) micMode(false); }
 function toks(s){ return String(s).toLowerCase().replace(/'/g,"").replace(/[^a-z ]/g," ").split(/\s+/).filter(Boolean); }
 function tokMatch(a,b){ if(a===b) return true; if(a.length>=3&&b.length>=3&&(a.startsWith(b)||b.startsWith(a))) return true; return false; }
 function saidWord(tr, w){
@@ -1905,6 +1944,7 @@ let REC = {mr:null, chunks:[], url:null, busy:false, t:null};
 async function recStart(){
   if(REC.busy) return;
   stopAudio(); stopListen();
+  micMode(true);
   try{
     const stream = await navigator.mediaDevices.getUserMedia({audio:true});
     const mr = new MediaRecorder(stream);
@@ -1912,6 +1952,7 @@ async function recStart(){
     mr.ondataavailable = e=>{ if(e.data && e.data.size) REC.chunks.push(e.data); };
     mr.onstop = ()=>{
       try{ stream.getTracks().forEach(t=>t.stop()); }catch(e){}
+      micMode(false);   /* 마이크를 놓았으니 소리를 다시 스피커로 크게 */
       if(REC.url){ try{ URL.revokeObjectURL(REC.url); }catch(e){} }
       const blob = new Blob(REC.chunks, {type: mr.mimeType || "audio/mp4"});
       REC.url = URL.createObjectURL(blob);
@@ -1923,7 +1964,7 @@ async function recStart(){
     renderRecUI("rec");
     REC.t = setTimeout(()=>{ try{ if(mr.state==="recording") mr.stop(); }catch(e){} }, 7000);
   }catch(e){
-    REC.busy = false; micState = "no";
+    REC.busy = false; micState = "no"; micMode(false);
     renderSpeak();
     openModal('<div class="center"><div class="bigemo">🎙️</div><h3 style="text-align:center">마이크를 쓸 수 없었어요</h3>'
      +'<p class="sub" style="text-align:center;margin:8px 0 16px;line-height:1.8"><b>아이폰·아이패드</b>: 주소창 왼쪽 <b>ㅁ가(aA)</b> 단추 → 웹 사이트 설정 → 마이크 → <b>허용</b><br>또는 설정 앱 → Safari → 마이크 켜기.<br>지금은 <b>스스로 체크 모드</b>로 계속할 수 있어요.</p>'
@@ -4538,7 +4579,7 @@ function renderBeeCon(state){
   if(!done && T.type){ const inp = $("#beeIn"); if(inp) setTimeout(()=>{ try{ inp.focus(); }catch(e){} }, 50); }
 }
 function q_clearHeard(){ const q = BEET && BEET.q[BEET.k]; if(q){ q.heard = null; q.note = ""; } }
-function beeMicAbort(){ if(BREC){ BREC.done = true; try{ BREC.rec.abort(); }catch(e){} BREC = null; } }
+function beeMicAbort(){ if(BREC){ BREC.done = true; try{ BREC.rec.abort(); }catch(e){} BREC = null; micMode(false); } }
 function beeMicStart(){
   const T = BEET; if(!T || T.mode!=="con") return;
   const q = T.q[T.k]; if(q.ok != null) return;
@@ -4563,12 +4604,14 @@ function beeMicStart(){
   rec.onerror = function(ev){ R.err = ev.error || "x"; };
   rec.onend = function(){
     clearTimeout(R.t);
+    if(!BREC || BREC===R) micMode(false);   /* 마이크를 놓았으니 다음 단어 발음은 다시 스피커로 */
     if(R.done) return;
     R.done = true; if(BREC===R) BREC = null; if(recNow===rec) recNow = null;
     beeHeard(R, q);
   };
+  micMode(true);
   try{ recNow = rec; rec.start(); }
-  catch(e){ R.done = true; BREC = null; recNow = null; T.type = true; renderBeeCon(); return; }
+  catch(e){ R.done = true; BREC = null; recNow = null; micMode(false); T.type = true; renderBeeCon(); return; }
   R.t = setTimeout(function(){ try{ rec.stop(); }catch(e){} }, 30000);   /* 30초 지나면 알아서 멈춤 */
   renderBeeCon("rec");
 }
@@ -5086,6 +5129,8 @@ function soundCheck(){
   L.push((SESSION && SESSION.tts && S.ttsHQ!==false) ? "☁️ 서버 원어민 음성을 쓰는 중" : "📱 기기 음성을 쓰는 중");
   let ctx = "없음"; try{ const c = ac(); ctx = c ? c.state : "없음"; }catch(e){}
   L.push((ctx==="running"?"✅":"⚠️")+" 효과음 장치 — "+ctx);
+  try{ if(navigator.audioSession) L.push("ℹ️ 소리 모드 — "+navigator.audioSession.type+(MICON?" (마이크 쓰는 중)":"")); }catch(e){}
+  const t0 = Date.now();
   openModal('<h3>🔊 소리 검사</h3><div class="sub" style="line-height:2;font-size:13.5px" id="scBox">'+L.join("<br>")+'<br>⏳ 지금 소리를 내 보는 중...</div>'
    +'<div class="card" style="margin-top:12px;padding:12px 14px;font-size:13px;line-height:1.7">소리가 계속 안 나면 이것부터 확인해 주세요.<br>1️⃣ <b>아이폰 옆면의 무음 스위치</b>(주황색이 보이면 무음)<br>2️⃣ 볼륨 버튼으로 소리 키우기<br>3️⃣ 다른 앱에서 음악이 재생 중이면 끄기<br>4️⃣ 그래도 안 되면 설정에서 <b>[원어민 음성(서버 AI)]</b>을 꺼 보기</div>'
    +'<button class="btn" style="margin-top:12px" onclick="openSettings()">← 설정으로</button>');
@@ -5093,11 +5138,14 @@ function soundCheck(){
   setTimeout(function(){
     const box = $("#scBox"); if(!box) return;
     let ok = false;
-    try{ ok = speechSynthesis.speaking || speechSynthesis.pending; }catch(e){}
-    box.innerHTML = L.join("<br>") + "<br>" + (ok
+    /* 시작 신호(onstart)를 주는 기기면 그걸로 본다 — 「말하는 중」 표시만 보면 멈춘 줄도 ✅ 로 나왔다 */
+    try{ ok = TTS_START_SEEN ? (TTS_LAST_START >= t0) : (speechSynthesis.speaking || speechSynthesis.pending); }catch(e){}
+    if(!ok) sndLog("소리 검사: 기기 음성 안 나감");
+    const lg = SNDLOG.slice(-8).reverse();
+    box.innerHTML = L.join("<br>") + (lg.length ? '<br><span style="font-size:12px;color:#888">최근 소리 기록<br>'+lg.map(esc).join("<br>")+'</span>' : '') + "<br>" + (ok
       ? '<b style="color:var(--ok)">✅ 소리를 내보냈어요. 안 들리면 아래 1~4번을 확인해 주세요.</b>'
       : '<b style="color:var(--red)">❌ 소리가 나가지 않았어요. 아래 1~4번을 확인하고, 그래도 안 되면 이 화면을 캡처해 주세요.</b>');
-  }, 900);
+  }, 1500);
 }
 function openVoiceGuide(){
   openModal('<h3>🌟 더 좋은 발음 만들기</h3>'
@@ -5133,8 +5181,11 @@ function doReset(){
 /* ═══════════ 소리 깨우기 (아이폰은 사용자가 한 번 누르기 전엔 소리를 막는다) ═══════════ */
 let audioReady = false;
 function unlockAudio(){
+  /* 아래 두 줄은 누를 때마다 한다 (2026-11-05): 아이폰은 앱을 내렸다 올리면 효과음 장치가 "interrupted"(멈춤)로
+     남는데, 예전엔 처음 한 번만 깨워서 그 뒤로 효과음이 계속 안 났다. */
+  if(!MICON) setAudioMode("playback");
+  try{ const c = ac(); if(c && c.state !== "running") c.resume(); }catch(e){}
   if(audioReady) return; audioReady = true;
-  try{ const c = ac(); if(c && c.state === "suspended") c.resume(); }catch(e){}
   try{ loadVoices(); const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); }catch(e){}
 }
 document.addEventListener("touchend", unlockAudio, {passive:true});
@@ -5264,7 +5315,13 @@ async function applyNewVer(){
   }
   location.reload();
 }
-document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible") checkNewVer(); });
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState==="visible"){
+    /* 아이폰: 앱을 내렸다 올리면 기기 음성 줄이 「말하는 중」으로 멈춰 있을 때가 있다 → 비워 둔다 (2026-11-05) */
+    try{ if(!(MIDAU && !MIDAU.paused) && (speechSynthesis.speaking || speechSynthesis.pending)){ sndLog("앱 돌아옴: 멈춘 음성 줄 비움"); speechSynthesis.cancel(); } }catch(e){}
+    checkNewVer();
+  }
+});
 window.addEventListener("pageshow", function(e){ if(e.persisted) checkNewVer(); });
 window.addEventListener("load", function(){ setTimeout(checkNewVer, 5000); });   /* 인터넷이 느려 저장해 둔 옛 판이 열렸을 때 */
 window.addEventListener("online",  function(){ updateSyncDot(); if(SESSION) flushServer(); });
