@@ -170,6 +170,8 @@ auth(로그인) / welcome / place(레벨테스트) / home / learn / quiz / store
   S.school 이 서버에 저장돼 있어 새 세트를 못 받는다. `topUpSchool()` 이 `SCHOOL_SEED_V`
   판 번호(`S.schoolSeedV`)를 보고 **없는 세트만 앞에 한 번 얹는다.** 세트를 추가하면
   `SCHOOL_SEED_V` 를 1 올릴 것. (부모가 지운 세트는 안 되살린다)
+  10판에서는 대표 지시로 Grade 3 Unit 2 Week 2 Activity 3만 한 번 다시 넣거나 맨 앞으로 옮긴다.
+  저장된 Activity 3가 있으면 부모가 고친 제목과 단어를 사용한다.
 - 흐름 넷: **단어 보기**(`scLearn`) → **스펠링 연습**(`scPractice` — 보기→가리고 쓰기, 맞을 때까지)
   → **🔗 짝 맞추기**(`scMatch`) → **테스트**(`scTest` — 단어를 숨기고 뜻만 주고 타자로 쓰기, 점수판·오답만 재연습).
 - **🔗 짝 맞추기는 학교 시험지와 같은 형태**다 (2026-09-29 — 아들 시험이 「뜻 ↔ 단어 선 긋기」).
