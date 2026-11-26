@@ -558,7 +558,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026112001;
+const APP_VER = 2026112601;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -2985,6 +2985,16 @@ function renderReview(){
 
 /* ═══════════ 학교 스펠링 — 부모가 넣는 학교 단어로 스펠링 시험 연습 ═══════════ */
 function seedSchool(){ return [
+{ id:"g3u2w2a3", nm:"Grade 3 Unit 2 Week 2 · Activity 3 · Word Match (8단어)", ws:[
+ ["donate","기부하다 (동사)","to give to a charity","We will donate warm coats to a shelter."],
+ ["amazement","깜짝 놀람 (명사)","a feeling of being extremely surprised","We watched in amazement as fireworks filled the sky."],
+ ["refuse","거절하다 (동사)","not to accept","I had to refuse the extra slice of cake."],
+ ["nervous","긴장한, 불안한 (형용사)","having uneasiness","I felt nervous before the school play."],
+ ["bravery","용기 (명사)","courage","The firefighter showed bravery during the rescue."],
+ ["temporary","임시의, 일시적인 (형용사)","not permanent","We used a temporary classroom while ours was being painted."],
+ ["leader","지도자 (명사)","a person who rules others","The leader made rules for the whole village."],
+ ["disappear","사라지다 (동사)","to become impossible to see","We watched the sun disappear behind the hills."]
+]},
 { id:"g3u3w1", nm:"Grade 3 Unit 3 Week 1 · Word Match (8단어)", ws:[
  ["fabulous","멋진, 굉장한 (형용사)","extremely good or impressive","We had a fabulous time at the beach."],
  ["feature","특징, 특색 (명사)","an interesting or important part or quality","The best feature of this park is the big slide."],
@@ -3066,7 +3076,7 @@ function seedSchool(){ return [
  ["tumble","굴러떨어지다, 구르다 (동사)","To fall down suddenly and roll","The little boy tumbled off the swing but laughed."]
 ]}]; }
 /* 기본 세트가 늘어났을 때: 안 갖고 있는 세트만 앞에 끼워 넣는다 (한 번만 — 부모가 지운 건 안 되살림) */
-const SCHOOL_SEED_V = 8;
+const SCHOOL_SEED_V = 9;
 function topUpSchool(){
   if(S.schoolSeedV >= SCHOOL_SEED_V) return;
   const have = {};
@@ -3299,6 +3309,9 @@ function scTestDone(){
    +'<button class="btn ghost sm" style="margin-top:8px" onclick="goSchool()">목록으로</button></div>';
 }
 /* ── 🔗 짝 맞추기 — 학교 시험지(뜻과 단어를 선으로 잇기)와 똑같은 방식 ── */
+const SCHOOL_MATCH_DIRECTIONS = {
+  g3u2w2a3: "Please read clues below and find the vocabulary words that match the clues. Draw a line from the clue to the word."
+};
 function scAskOf(w){ return w[2] || w[1]; }
 function scMatch(si){
   ac();
@@ -3309,6 +3322,7 @@ function scMatch(si){
 }
 function renderScMatch(){
   const st = S.school[SC.si];
+  const directions = SCHOOL_MATCH_DIRECTIONS[st.id];
   const total = SC.rows.length, got = Object.keys(SC.done).length;
   let chips = "";
   SC.chips.forEach(w=>{
@@ -3327,6 +3341,7 @@ function renderScMatch(){
    '<div class="learnhead"><button class="minib" onclick="goSchool()">← 그만</button>'
    +'<span class="lvbadge">🔗 짝 맞추기 '+got+' / '+total+'</span></div>'
    +'<div class="card" style="padding:12px 14px"><p class="sub" style="font-size:13px;line-height:1.7">'
+   +(directions ? esc(directions)+'<br>' : '')
    +'위에서 <b>단어</b>를 하나 누르고, 아래에서 그 뜻에 맞는 <b>줄</b>을 눌러!<br>시험지에 선 긋는 것이랑 똑같아 ✏️</p></div>'
    +'<div class="mchips">'+chips+'</div>'
    + rows
