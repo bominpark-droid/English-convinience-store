@@ -163,13 +163,15 @@ auth(로그인) / welcome / place(레벨테스트) / home / learn / quiz / store
 
 - 데이터는 `S.school = [{id, nm, ws:[[단어, 뜻, 영어정의, 예문], ...]}]` — 계정 상태에 살아
   기존 save/load 로 서버 저장. **Code.gs 는 안 건드렸다.** 부팅 때 `S.school` 이 배열이 아니면
-  `seedSchool()` 을 심는다. 기본 세트(각 8단어): **Grade 3 Unit 2 Week 2 Activity 3 (Word Match, 2026-11-26 추가 · 시험지 영어 뜻 그대로)** · **Grade 3 Unit 3 Week 1 (Word Match, 2026-11-20 추가 · 시험지 영어 뜻 그대로)** · **Grade 3 Unit 2 Week 4 (Word Match, 2026-11-12 추가 · 시험지 영어 뜻 그대로)** · **Grade 3 Unit 2 Week 3 (Word Match, 2026-11-05 추가 · 시험지 영어 뜻 그대로)** · **Grade 3 Unit 2 Week 2 (Word Match, 2026-10-28 추가 · 시험지 영어 뜻 그대로)** · **Grade 3 Unit 2 Week 1 (Word Match, 2026-10-22 추가 · 시험지 영어 뜻 그대로)** ·
+  `seedSchool()` 을 심는다. 기본 세트: **Grade 3 Final Exam Review · Day 1 (12단어, 2026-12-07 추가 · 시트 영어 뜻 그대로, id `g3fe1` — Day 2 는 `g3fe2` 로 이어 붙임)** · (이하 각 8단어) **Grade 3 Unit 2 Week 2 Activity 3 (Word Match, 2026-11-26 추가 · 시험지 영어 뜻 그대로)** · **Grade 3 Unit 3 Week 1 (Word Match, 2026-11-20 추가 · 시험지 영어 뜻 그대로)** · **Grade 3 Unit 2 Week 4 (Word Match, 2026-11-12 추가 · 시험지 영어 뜻 그대로)** · **Grade 3 Unit 2 Week 3 (Word Match, 2026-11-05 추가 · 시험지 영어 뜻 그대로)** · **Grade 3 Unit 2 Week 2 (Word Match, 2026-10-28 추가 · 시험지 영어 뜻 그대로)** · **Grade 3 Unit 2 Week 1 (Word Match, 2026-10-22 추가 · 시험지 영어 뜻 그대로)** ·
   **Grade 3 Unit 1 Week 5 (Word Match)** · Mary Anderson's New Invention · Room to Grow.
 - **📖 단어 보기도 시험지 영어 뜻이 먼저, 한글 뜻은 🇰🇷(`scLearnKo`) 를 눌러야** 보인다 (2026-10-22, 중간고사와 같은 방식). 처음부터 한글이 보이게 되돌리지 말 것.
 - **기본 세트를 늘릴 때는 seedSchool 에 넣는 것만으로 부족하다** — 이미 쓰던 계정은
   S.school 이 서버에 저장돼 있어 새 세트를 못 받는다. `topUpSchool()` 이 `SCHOOL_SEED_V`
   판 번호(`S.schoolSeedV`)를 보고 **없는 세트만 앞에 한 번 얹는다.** 세트를 추가하면
   `SCHOOL_SEED_V` 를 1 올릴 것. (부모가 지운 세트는 안 되살린다)
+  **11판부터는 `SCHOOL_SET_V = {세트id: 처음 들어간 판}` 에도 적는다** — 계정 판보다 새 세트만 맨 앞에 넣는다.
+  (10판 때 고친 topUpSchool 은 8·9판 계정에 새 세트를 안 넣는 구멍이 있어 이렇게 바꿨다.)
   10판에서는 대표 지시로 Grade 3 Unit 2 Week 2 Activity 3만 한 번 다시 넣거나 맨 앞으로 옮긴다.
   저장된 Activity 3가 있으면 부모가 고친 제목과 단어를 사용한다.
 - 흐름 넷: **단어 보기**(`scLearn`) → **스펠링 연습**(`scPractice` — 보기→가리고 쓰기, 맞을 때까지)
@@ -178,6 +180,9 @@ auth(로그인) / welcome / place(레벨테스트) / home / learn / quiz / store
   위에 단어 칩, 아래에 뜻 줄. 칩을 고르고 줄을 누른다. 맞으면 칩이 사라지고 줄이 초록.
   **시험과 같은 형태로 연습하는 것이 가장 잘 붙는다** — 형태를 임의로 바꾸지 말 것.
   완주 보너스 `REWARD.SPELL_MATCH`(20원, 세트당 하루 1회 · `S.spellDay.mt`).
+- **✏️ 선 긋기**(`scLine`, 2026-12-07 대표 요청 — 기말고사가 「단어 ↔ 뜻 줄로 잇기」 시험): 왼쪽 단어 줄·오른쪽 뜻 줄을
+  각각 섞고(규칙 7) 단어 → 뜻 순으로 누르면 SVG 선이 그어진다(`scLineDraw`). 다 이은 뒤 [채점] → 맞은 선 초록·틀린 선 빨강 + 정답 표시,
+  「틀린 것만 다시 잇기」(맞은 줄은 고정). 첫 채점 때만 완주 보너스 `REWARD.SPELL_MATCH`(세트당 하루 1회, `S.spellDay.ln`). 🔗 짝 맞추기와 별개로 둘 다 있다.
 - **문제는 「영어 정의」, 답은 「단어 스펠링」이다** (대표 지시 2026-09-07).
   예: 문제 `Easy to do or understand` → 답 `simple`. 문제 만들기는 `scAskBlock()` 하나로 모았고
   연습(가리고 쓰기)과 테스트가 같은 형태를 쓴다.
