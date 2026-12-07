@@ -378,6 +378,18 @@ nav button.on .ni{transform:scale(1.12)}
 .midko{display:none;margin-top:8px;font-size:17px;color:#5A3E00;background:#FFF6D6;border-radius:10px;padding:7px 12px}
 .midko.on{display:block}
 .midbonus{margin:10px auto 4px;max-width:300px;background:#FFF3C4;border:2px solid var(--coin);border-radius:14px;padding:10px 12px;font-size:19px;color:#5A3E00}
+.lnbox{position:relative;display:grid;grid-template-columns:minmax(0,.85fr) 46px minmax(0,1.6fr);row-gap:8px;margin:4px 0 12px}
+.lnbox svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.lnw,.lnd{position:relative;font-family:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:12px;cursor:pointer;display:flex;align-items:center;min-height:52px;word-break:keep-all}
+.lnw{grid-column:1;font-size:16px;justify-content:center;padding:8px 6px;border-color:var(--green-dk)}
+.lnd{grid-column:3;font-size:13.5px;line-height:1.4;text-align:left;padding:8px 10px}
+.lnw.on{background:var(--yellow);border-color:var(--yellow-dk)}
+.lnw.ok,.lnd.ok{background:#E4F8EE;border-color:var(--ok)}
+.lnw.no,.lnd.no{background:#FFECE7;border-color:var(--red)}
+.lnw.fix,.lnd.fix{opacity:.55}
+.lndot{position:absolute;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--green-dk)}
+.lnw .lndot{right:-7px}.lnd .lndot{left:-7px}
+.lnd .lnfix{display:block;font-size:12.5px;color:var(--ok);margin-top:3px}
 .mrow .mko{font-size:13px;color:#8A6A00;margin-top:3px}
 .midblank{display:inline-block;min-width:70px;border-bottom:3px solid var(--line);color:transparent}
 .midfill{color:var(--green-dk);text-decoration:underline}
@@ -558,7 +570,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026112602;
+const APP_VER = 2026120701;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -2985,6 +2997,21 @@ function renderReview(){
 
 /* ═══════════ 학교 스펠링 — 부모가 넣는 학교 단어로 스펠링 시험 연습 ═══════════ */
 function seedSchool(){ return [
+/* 기말고사 대비 시트는 Day 마다 id g3fe1, g3fe2 … 로 이어 붙인다 (맨 앞에 넣고 SCHOOL_SET_V 에 판 번호 적기) */
+{ id:"g3fe1", nm:"Grade 3 Final Exam Review · Day 1 (12단어)", ws:[
+ ["lighthouse","등대 (명사)","A tower with a bright light that guides boats.","The lighthouse helps ships find the way at night."],
+ ["harbor","항구 (명사)","A safe place where boats can stop.","The fishing boats rest in the harbor."],
+ ["porch","현관 앞 지붕 덮인 곳 (명사)","A covered area outside a house entrance.","Grandpa sits on the porch and reads."],
+ ["narrow","좁은 (형용사)","Not very wide.","The path was too narrow for two bikes."],
+ ["staircase","계단 (명사)","A set of stairs.","We climbed the long staircase to the top."],
+ ["recognize","알아보다 (동사)","To know something you have seen before.","I can recognize my mom's voice."],
+ ["pattern","무늬, 반복되는 규칙 (명사)","Something that repeats in a regular way.","My shirt has a striped pattern."],
+ ["backup","예비, 대비책 (명사)","Something extra used when the first one fails.","I bring a backup pencil to every test."],
+ ["equipment","장비, 도구 (명사)","Tools or objects needed for a job.","The firefighters checked their equipment."],
+ ["repairs","수리 (명사)","Work done to fix broken things.","The old bridge needs repairs."],
+ ["imagine","상상하다 (동사)","To form a picture or idea in your mind.","Close your eyes and imagine a big castle."],
+ ["fog","안개 (명사)","Tiny water drops in the air near the ground.","The fog was so thick we could not see the road."]
+]},
 { id:"g3u2w2a3", nm:"Grade 3 Unit 2 Week 2 · Activity 3 · Word Match (8단어)", ws:[
  ["donate","기부하다 (동사)","to give to a charity","We will donate warm coats to a shelter."],
  ["amazement","깜짝 놀람 (명사)","a feeling of being extremely surprised","We watched in amazement as fireworks filled the sky."],
@@ -3076,18 +3103,29 @@ function seedSchool(){ return [
  ["tumble","굴러떨어지다, 구르다 (동사)","To fall down suddenly and roll","The little boy tumbled off the swing but laughed."]
 ]}]; }
 /* 기본 세트가 늘어났을 때: 안 갖고 있는 세트만 앞에 끼워 넣는다 (한 번만 — 부모가 지운 건 안 되살림) */
-const SCHOOL_SEED_V = 10;
+const SCHOOL_SEED_V = 11;
+/* 11판부터: 세트마다 처음 들어간 판 번호. 계정 판보다 새 세트만 앞에 넣는다 (부모가 지운 옛 세트는 안 되살림).
+   다음 세트를 넣을 때 → seedSchool 맨 앞에 추가 + 여기 { id: 새 판 } + SCHOOL_SEED_V 를 그 판으로. */
+const SCHOOL_SET_V = { g3fe1: 11 };
 function topUpSchool(){
   if(S.schoolSeedV >= SCHOOL_SEED_V) return;
-  const defaults = seedSchool();
-  if((S.schoolSeedV || 0) < 8){
+  const defaults = seedSchool(), oldV = S.schoolSeedV || 0;
+  if(oldV < 8){
     const have = new Set(S.school.map(st=>st.id));
     defaults.slice().reverse().forEach(st=>{ if(!have.has(st.id)) S.school.unshift(st); });
   }
   /* 10판에서는 Activity 3만 다시 넣거나 맨 앞으로 옮긴다. 부모가 수정한 세트는 그대로 쓴다. */
-  const activity = defaults.find(st=>st.id === "g3u2w2a3");
-  const saved = S.school.find(st=>st.id === activity.id);
-  S.school = [saved || activity, ...S.school.filter(st=>st.id !== activity.id)];
+  if(oldV < 10){
+    const activity = defaults.find(st=>st.id === "g3u2w2a3");
+    const saved = S.school.find(st=>st.id === activity.id);
+    S.school = [saved || activity, ...S.school.filter(st=>st.id !== activity.id)];
+  }
+  /* 새 세트는 맨 앞으로 (이미 있으면 그걸 옮기고, 없으면 넣는다) */
+  defaults.slice().reverse().forEach(st=>{
+    if((SCHOOL_SET_V[st.id]||0) <= oldV) return;
+    const saved = S.school.find(x=>x.id === st.id);
+    S.school = [saved || st, ...S.school.filter(x=>x.id !== st.id)];
+  });
   S.schoolSeedV = SCHOOL_SEED_V;
   save();
 }
@@ -3133,7 +3171,8 @@ function renderSchool(){
      +'<div class="mdesc">진짜 시험처럼 <b>뜻을 보고 스펠링을 타자로</b> 써 보자!<br>테스트에서 맞히면 단어당 <b>+'+REWARD.SPELL+'원</b> · 만점이면 <b>+'+REWARD.SPELL_PERFECT+'</b> 보너스!</div>'
      +'<div class="btnrow"><button class="btn ghost sm" onclick="scLearn('+i+')">📖 단어 보기</button>'
      +'<button class="btn sm" onclick="scPractice('+i+')">✍️ 스펠링 연습</button></div>'
-     +'<button class="btn ghost" style="margin-top:9px" onclick="scMatch('+i+')">🔗 짝 맞추기 (시험이랑 똑같이!)</button>'
+     +'<button class="btn ghost" style="margin-top:9px" onclick="scMatch('+i+')">🔗 짝 맞추기</button>'
+     +'<button class="btn ghost" style="margin-top:9px" onclick="scLine('+i+')">✏️ 선 긋기 (시험지처럼 줄로 잇기!)</button>'
      +'<button class="btn yellow" style="margin-top:10px" onclick="scTestAsk('+i+')">📝 테스트 보기</button></div>';
   });
   if(!sets.length) cards = '<div class="card center"><div class="bigemo">🏫</div><p class="sub">아직 학교 단어가 없어요.<br>⚙️ 설정 → 부모 모드에서 넣어 주세요!</p></div>';
@@ -3399,6 +3438,126 @@ function scMatchDone(){
    +'<div class="btnrow"><button class="btn" onclick="scMatch(SC.si)">🔁 한 번 더</button>'
    +'<button class="btn yellow" onclick="scTestAsk(SC.si)">📝 테스트 보기</button></div>'
    +'<button class="btn ghost sm" style="margin-top:8px" onclick="goSchool()">목록으로</button></div>';
+}
+
+/* ── ✏️ 선 긋기 (2026-12-07 대표 요청 — 기말고사 시험이 「단어 ↔ 뜻 줄로 잇기」) ──
+   왼쪽 단어 줄, 오른쪽 뜻 줄(각각 섞음 — 규칙 7). 단어 누르고 뜻 누르면 선이 그어진다.
+   시험지처럼 다 이은 뒤 [채점] → 맞은 선 초록 · 틀린 선 빨강. 틀린 것만 다시 이을 수 있다.
+   완주 보너스 REWARD.SPELL_MATCH(20원) — 세트당 하루 1회(S.spellDay.ln). 다시 잇기는 0원. */
+function scLine(si){
+  ac();
+  const st = S.school[si];
+  if(!st || !st.ws.length){ goSchool(); return; }
+  SC = {si, mode:"line", L: shuffle(st.ws), R: shuffle(st.ws), link:{}, fix:{}, pick:null, graded:false, round:1};
+  renderScLine(); show("school");
+}
+function renderScLine(){
+  const st = S.school[SC.si], n = SC.L.length;
+  const linkedDef = {}; Object.keys(SC.link).forEach(w=>{ linkedDef[SC.link[w]] = w; });
+  const nLinked = Object.keys(SC.link).length;
+  let cells = "";
+  for(let r=0; r<n; r++){
+    const w = SC.L[r][0], d = SC.R[r];
+    let wc = "lnw", dc = "lnd";
+    if(SC.graded){
+      if(SC.link[w]) wc += SC.link[w]===w ? " ok" : " no";
+      if(linkedDef[d[0]]) dc += linkedDef[d[0]]===d[0] ? " ok" : " no";
+    } else {
+      if(SC.fix[w]) wc += " fix";
+      if(SC.fix[d[0]]) dc += " fix";
+      if(SC.pick===w) wc += " on";
+    }
+    const fixTxt = (SC.graded && linkedDef[d[0]] && linkedDef[d[0]]!==d[0]) ? '<span class="lnfix">정답: <b>'+esc(d[0])+'</b></span>' : '';
+    cells += '<button class="'+wc+'" style="grid-row:'+(r+1)+'" id="lnw'+r+'" onclick="scLineW('+r+')">'+esc(w)+'<i class="lndot"></i></button>'
+      +'<button class="'+dc+'" style="grid-row:'+(r+1)+'" id="lnd'+r+'" onclick="scLineD('+r+')"><i class="lndot"></i><span>'+esc(scAskOf(d))+fixTxt+'</span></button>';
+  }
+  let foot;
+  if(SC.graded){
+    const good = SC.L.filter(w=>SC.link[w[0]]===w[0]).length;
+    foot = '<div class="card center" style="padding:14px"><h3 style="font-size:20px">'+(good===n?"💯 ":"")+n+'개 중 <b>'+good+'개</b> 맞았어!</h3>'
+      +(good<n ? '<p class="sub" style="margin:6px 0">빨간 줄 밑에 정답이 있어. 보고 다시 이어 보자!</p><button class="btn" onclick="scLineRetry()">🔁 틀린 것만 다시 잇기</button>' : '<p class="sub" style="margin:6px 0">시험도 이렇게만 하면 돼 😎</p>')
+      +'<div class="btnrow" style="margin-top:8px"><button class="btn ghost sm" onclick="scLine(SC.si)">🔀 새로 섞어서 처음부터</button>'
+      +'<button class="btn ghost sm" onclick="goSchool()">목록으로</button></div>'+(SC.bonus||'')+'</div>';
+  } else {
+    foot = '<button class="btn yellow"'+(nLinked<n?' disabled style="opacity:.5"':'')+' onclick="scLineGrade()">✅ 채점하기 ('+nLinked+' / '+n+' 이음)</button>'
+      +'<button class="btn ghost sm" style="margin-top:8px" onclick="scLineClear()">🧽 이은 줄 다 지우기</button>';
+  }
+  $("#scr-school").innerHTML =
+   '<div class="learnhead"><button class="minib" onclick="goSchool()">← 그만</button>'
+   +'<span class="lvbadge">✏️ 선 긋기'+(SC.round>1?' · 다시':'')+'</span></div>'
+   +'<div class="card" style="padding:12px 14px"><p class="sub" style="font-size:13px;line-height:1.7">'
+   +'<b>'+esc(st.nm)+'</b><br>왼쪽 <b>단어</b>를 누르고, 오른쪽에서 맞는 <b>뜻</b>을 누르면 줄이 그어져!<br>'
+   +'잘못 이었으면 그 단어를 다시 눌러 다른 뜻에 이으면 돼. 다 이으면 채점!</p></div>'
+   +'<div class="lnbox" id="lnbox">'+cells+'<svg id="lnsvg"></svg></div>'
+   +'<div class="qfeed" id="scFeed"></div>' + foot;
+  scLineDraw();
+}
+function scLineDraw(){
+  const box = $("#lnbox"), svg = $("#lnsvg");
+  if(!box || !svg || !SC || SC.mode!=="line") return;
+  const b = box.getBoundingClientRect();
+  const pt = (el)=>{ const r = el.querySelector(".lndot").getBoundingClientRect(); return [r.left+r.width/2-b.left, r.top+r.height/2-b.top]; };
+  let h = "";
+  SC.L.forEach((w,r)=>{
+    const d = SC.link[w[0]]; if(!d) return;
+    const j = SC.R.findIndex(x=>x[0]===d); if(j<0) return;
+    const a = pt($("#lnw"+r)), c = pt($("#lnd"+j));
+    const col = SC.graded ? (d===w[0] ? "var(--ok)" : "var(--red)") : (SC.fix[w[0]] ? "var(--ok)" : "var(--green-dk)");
+    h += '<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+c[0]+'" y2="'+c[1]+'" stroke="'+col+'" stroke-width="3.5" stroke-linecap="round"/>';
+  });
+  svg.innerHTML = h;
+}
+window.addEventListener("resize", function(){ if(typeof SC!=="undefined" && SC && SC.mode==="line") scLineDraw(); });
+function scLineW(r){
+  if(!SC || SC.mode!=="line" || SC.graded) return;
+  const w = SC.L[r][0];
+  if(SC.fix[w]){ const f=$("#scFeed"); if(f) f.innerHTML='<span class="sub">그 줄은 이미 맞았어 ✅</span>'; return; }
+  SC.pick = (SC.pick===w) ? null : w; Sfx.flip();
+  renderScLine();
+}
+function scLineD(j){
+  if(!SC || SC.mode!=="line" || SC.graded) return;
+  const d = SC.R[j][0], f = $("#scFeed");
+  if(SC.fix[d]){ if(f) f.innerHTML='<span class="sub">그 뜻은 이미 맞게 이었어 ✅</span>'; return; }
+  if(!SC.pick){
+    const owner = Object.keys(SC.link).find(w=>SC.link[w]===d);
+    if(owner){ delete SC.link[owner]; renderScLine(); }
+    else if(f) f.innerHTML = '<span class="sub">먼저 왼쪽에서 단어를 골라 줘 👈</span>';
+    return;
+  }
+  Object.keys(SC.link).forEach(w=>{ if(SC.link[w]===d) delete SC.link[w]; });
+  SC.link[SC.pick] = d; SC.pick = null;
+  renderScLine();
+}
+function scLineClear(){
+  if(!SC || SC.mode!=="line") return;
+  Object.keys(SC.link).forEach(w=>{ if(!SC.fix[w]) delete SC.link[w]; });
+  SC.pick = null; renderScLine();
+}
+function scLineGrade(){
+  if(!SC || SC.mode!=="line" || SC.graded) return;
+  if(Object.keys(SC.link).length < SC.L.length) return;
+  const st = S.school[SC.si], n = SC.L.length;
+  const good = SC.L.filter(w=>SC.link[w[0]]===w[0]).length;
+  SC.graded = true; SC.bonus = "";
+  if(SC.round===1){
+    const d = spellDay(); if(!d.ln) d.ln = {};
+    if(!d.ln[st.id]){
+      d.ln[st.id] = 1;
+      S.money += REWARD.SPELL_MATCH; S.earned += REWARD.SPELL_MATCH; updateMoney();
+      SC.bonus = '<p class="sub" style="margin:8px 0 0">오늘 첫 선 긋기 완주 보너스 <b>+'+REWARD.SPELL_MATCH+'원</b>!</p>';
+    }
+    logEv("spellline",{set:st.id, n, good}); save();
+  }
+  if(good===n){ Sfx.tada(); if(SC.round===1) confetti(); } else Sfx.ok();
+  renderScLine();
+}
+function scLineRetry(){
+  if(!SC || SC.mode!=="line") return;
+  const keep = {}, fix = {};
+  SC.L.forEach(w=>{ if(SC.link[w[0]]===w[0]){ keep[w[0]] = w[0]; fix[w[0]] = 1; } });
+  SC.link = keep; SC.fix = fix; SC.pick = null; SC.graded = false; SC.round++;
+  renderScLine();
 }
 
 /* ═══════════ 중간고사 대비 (E3 Midterm) — 2026-10-08 신설 ═══════════
