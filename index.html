@@ -570,7 +570,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026121001;
+const APP_VER = 2026121201;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -2998,6 +2998,20 @@ function renderReview(){
 /* ═══════════ 학교 스펠링 — 부모가 넣는 학교 단어로 스펠링 시험 연습 ═══════════ */
 function seedSchool(){ return [
 /* 기말고사 대비 시트는 Day 마다 id g3fe1, g3fe2 … 로 이어 붙인다 (맨 앞에 넣고 SCHOOL_SET_V 에 판 번호 적기) */
+{ id:"g3fe5", nm:"Grade 3 Final Exam Review · Day 5 (12단어)", ws:[
+ ["infer","추론하다 (동사)","To use clues and what you know to understand something.","From the wet road, I can infer that it rained."],
+ ["conclusion","결론 (명사)","An idea reached after thinking about information.","After reading the clues, we came to a conclusion."],
+ ["central","중심이 되는, 가장 중요한 (형용사)","Main or most important.","The central idea of the story is friendship."],
+ ["describe","묘사하다, 설명하다 (동사)","To tell what something is like.","Can you describe your new house?"],
+ ["explain","설명하다 (동사)","To make something clear and easy to understand.","The teacher will explain the math problem."],
+ ["responsible","책임이 있는 (형용사)","Having a duty or being the cause of something.","I am responsible for feeding my dog."],
+ ["quality","특성, 자질 (명사)","A characteristic of a person or thing.","Kindness is her best quality."],
+ ["reflection","되돌아봄, 깊이 생각함 (명사)","Careful thinking about an idea or experience.","I wrote a reflection about my school trip."],
+ ["proper noun","고유 명사 (명사)","A noun naming a specific person, place, or thing.","Seoul is a proper noun."],
+ ["common noun","일반 명사 (명사)","A general name for a person, place, animal, or thing.","City is a common noun."],
+ ["collective noun","집합 명사 (명사)","A noun that names a group.","Team is a collective noun."],
+ ["possessive noun","소유격 명사 (명사)","A noun that shows ownership.","In Tom's bag, Tom's is a possessive noun."]
+]},
 { id:"g3fe4", nm:"Grade 3 Final Exam Review · Day 4 (12단어)", ws:[
  ["mystery","수수께끼, 미스터리 (명사)","Something difficult to explain or understand.","Where my sock went is a mystery."],
  ["prepare","준비하다 (동사)","To get ready for something.","I prepare my bag before school."],
@@ -3145,10 +3159,10 @@ function seedSchool(){ return [
  ["tumble","굴러떨어지다, 구르다 (동사)","To fall down suddenly and roll","The little boy tumbled off the swing but laughed."]
 ]}]; }
 /* 기본 세트가 늘어났을 때: 안 갖고 있는 세트만 앞에 끼워 넣는다 (한 번만 — 부모가 지운 건 안 되살림) */
-const SCHOOL_SEED_V = 14;
+const SCHOOL_SEED_V = 15;
 /* 11판부터: 세트마다 처음 들어간 판 번호. 계정 판보다 새 세트만 앞에 넣는다 (부모가 지운 옛 세트는 안 되살림).
    다음 세트를 넣을 때 → seedSchool 맨 앞에 추가 + 여기 { id: 새 판 } + SCHOOL_SEED_V 를 그 판으로. */
-const SCHOOL_SET_V = { g3fe1: 11, g3fe2: 12, g3fe3: 13, g3fe4: 14 };
+const SCHOOL_SET_V = { g3fe1: 11, g3fe2: 12, g3fe3: 13, g3fe4: 14, g3fe5: 15 };
 function topUpSchool(){
   if(S.schoolSeedV >= SCHOOL_SEED_V) return;
   const defaults = seedSchool(), oldV = S.schoolSeedV || 0;
