@@ -476,7 +476,7 @@ nav button.on .ni{transform:scale(1.12)}
 </div>
 <script>
 /* ═══════════ 설정/상수 (v2 보상 체계) ═══════════ */
-const REWARD = { WORD:60, RETRY:0, DAILY_BONUS:150, PERFECT:100, REVIEW:15, REVIEW_ALL:100, GRAD:30, PLACE:300, LEVELUP:500, STREAK7:300, BOSS_WORD:10, BOSS_CLEAR:500, BOSS_PERFECT:200, DRILL_WORD:10, DRILL_CLEAR:50, SPELL:30, SPELL_RE:0, SPELL_PERFECT:100, SPELL_PRACTICE:20, SPELL_MATCH:20, MID:20, MID_Q:10, BEE:20, BEE_Q:10 };
+const REWARD = { WORD:0, RETRY:0, DAILY_BONUS:1000, PERFECT:0, REVIEW:0, REVIEW_ALL:0, GRAD:0, PLACE:300, LEVELUP:500, STREAK7:300, BOSS_WORD:10, BOSS_CLEAR:500, BOSS_PERFECT:200, DRILL_WORD:0, DRILL_CLEAR:0, SPELL:30, SPELL_RE:0, SPELL_PERFECT:100, SPELL_PRACTICE:20, SPELL_MATCH:20, MID:20, MID_Q:10, BEE:20, BEE_Q:10 };
 const STAGE = ["","🌱","🌿","🪴","🌲","🌳","👑","🎓"];
 const DAILY_N = 10;
 const LV_NAME = ["왕초보 🐥", "미국 G1 🐣", "미국 G2 🌱", "미국 G2+ 🌿", "미국 G3 🌳", "미국 G4 👑"];
@@ -490,6 +490,11 @@ const BOX_GAP = [0, 1, 3, 7, 14, 30, 60];
    · ANS_MIN_MS 안에 누른 답은 무시(읽지 않고 막 누르기 차단).
    되돌리지 말 것. */
 const GRAD_BOX = 4, NEW_HITS = 2, PASS_RATE = 0.7, ANS_MIN_MS = 800;
+/* 2026-12-23 밤 대표 지시 「제대로 하면 총 다 합해서 1,000 + 페파피그 500. 처음 안내에 보이게 해서 1,500원이나 한 번에 준다고? 하게」
+   → 단어는 문제마다 주던 돈(새 단어·복습·졸업·퍼펙트·복습 완주·훈련)을 0 으로 두고,
+     오늘 복습 + 오늘 새 단어를 첫 시도 70% 넘게 맞혀 끝내면 REWARD.DAILY_BONUS(1,000원)을 한 번에 준다.
+     페파피그는 PP_DAY(500원) 한 번에. 홈 맨 위 「🎁 오늘 1,500원」 카드(todayPrizeCard)가 이걸 보여 준다. */
+const DAY_PRIZE_PP = 500;   /* 홈 안내에 쓰는 페파피그 몫 — PP_DAY 와 같아야 한다 */
 const EXTRA_MAX = 1;      /* 「더 배우기」는 하루 1번까지 — 무제한이면 복습이 폭증한다 */
 const KNOW_MAX = 10;      /* 「이미 알아요」 확인 시험은 하루 10번까지 */
 const SRS_V = 2;          /* 졸업 기준을 바꾼 판 — 옛 계정의 box5·6 단어를 한 번 졸업시킨다 */
@@ -582,7 +587,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026122302;
+const APP_VER = 2026122303;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -749,7 +754,84 @@ const TTSCACHE = new Map();
 let ttsSeq = 0;   /* 소리 부탁 번호 — 늦게 온 소리를 버리는 데 쓴다 (speakServer 참고) */
 let MIDAU = null; /* 중간고사 오디오북 재생기 (midListen) */
 function stopAudio(){ ttsSeq++; try{ if(MIDAU) MIDAU.pause(); }catch(e){} try{ clearTimeout(ttsT); clearTimeout(ttsRetryT); }catch(e){} try{ if(CURA){ CURA.pause(); CURA=null; } }catch(e){} try{ speechSynthesis.cancel(); }catch(e){} }
+/* ── 소리 확인 장치 (대표 지시 2026-12-23 「다 듣지도 보지도 않고 버튼만 누르면 넘어가지 않게 · 음성이 안 나올 때가 많은데 그 대비책」) ──
+   speak() 한 번마다 SND.id 가 올라가고 상태가 wait → play → done 으로 바뀐다.
+   · play: 기기 음성 onstart / 서버 소리 onplaying (또는 기기가 onstart 를 안 줘도 speaking 중이면)
+   · done: onend / onended. 이벤트가 안 오는 기기 대비로 「글자 수로 잡은 길이 + 1.5초」 뒤엔 끝난 걸로 본다
+   · fail: SND_START_MS(3.5초) 안에 소리가 시작 안 됨 → 「🔇 소리가 안 나왔어?」 띠(다시 듣기·소리 검사)를 띄우고,
+     SND_FAIL_OPEN_MS(4초) 뒤에는 잠긴 단추를 풀어 준다(소리 고장 때문에 아이가 갇히지 않게).
+   gateBtn() 이 「다음」 단추를 소리가 끝날 때까지(+ 최소 시간·조건) 잠근다. 되돌리지 말 것. */
+const SND = {id:0, st:"idle", t0:0, text:"", fails:0};
+const SND_START_MS = 3500, SND_FAIL_OPEN_MS = 4000;
+function sndBegin(text){
+  SND.id++; SND.st = "wait"; SND.t0 = Date.now(); SND.text = String(text||"");
+  const my = SND.id;
+  setTimeout(function(){
+    if(SND.id !== my || SND.st !== "wait") return;
+    let busy = false; try{ busy = !!(window.speechSynthesis && speechSynthesis.speaking); }catch(e){}
+    if(busy && !TTS_START_SEEN){ sndPlay(my); return; }   /* onstart 를 안 주는 기기 */
+    sndFailed(my, "시작 안 됨");
+  }, SND_START_MS);
+  return my;
+}
+function sndPlay(my){
+  if(my !== SND.id || SND.st === "done") return;
+  SND.st = "play"; SND.fails = 0; sndHelpHide();
+  const est = 1200 + SND.text.length * 110 / ((S && S.rate) || 0.85);
+  setTimeout(function(){ if(my === SND.id && SND.st === "play") SND.st = "done"; }, est + 1500);
+}
+function sndDone(my){ if(my !== SND.id) return; if(SND.st === "wait") SND.fails = 0; SND.st = "done"; sndHelpHide(); }
+function sndFailed(my, why){
+  if(my !== SND.id || SND.st === "done" || SND.st === "play") return;
+  SND.st = "fail"; SND.fails++;
+  sndLog("🔇 소리 확인 장치: "+(why||"")+" · "+SND.text.slice(0,24));
+  sndHelpShow();
+}
+/* 지금 소리가 「들은 걸로 쳐도 되나」 */
+function sndHeard(){ return SND.st === "done" || SND.st === "idle" || (SND.st === "fail" && Date.now() - SND.t0 >= SND_FAIL_OPEN_MS); }
+/* 이 소리(my)가 끝나면(또는 실패 후 기다림이 지나면) cb — 그사이 다른 소리를 틀면 취소 */
+function sndWhenDone(my, cb){
+  const t = setInterval(function(){
+    if(my !== SND.id){ clearInterval(t); return; }
+    if(sndHeard()){ clearInterval(t); cb(SND.st); }
+  }, 200);
+}
+function sndHelpShow(){
+  let el = document.getElementById("sndHelp");
+  if(!el){ el = document.createElement("div"); el.id = "sndHelp"; document.body.appendChild(el); }
+  el.setAttribute("style","position:fixed;left:12px;right:12px;bottom:84px;z-index:60;background:#3A3658;color:#fff;border-radius:16px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25)");
+  el.innerHTML = '🔇 <b>소리가 안 나왔어?</b>'+(SND.fails>=2 ? ' 아이폰 옆 <b>무음 스위치</b>와 소리 크기를 봐 줘!' : '')
+    +'<div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm yellow" style="flex:1" onclick="sndRetry()">🔁 다시 듣기</button>'
+    +'<button class="btn sm" style="flex:1" onclick="sndHelpHide();soundCheck()">🔧 소리 검사</button></div>';
+}
+function sndHelpHide(){ const el = document.getElementById("sndHelp"); if(el) el.remove(); }
+function sndRetry(){ sndHelpHide(); unlockAudio && unlockAudio(); if(SND.text) speak(SND.text); }
+/* 단추 잠금: 소리 끝 + 최소 시간 + 조건. 잠긴 동안 단추 글자가 이유를 말해 준다 */
+let GATE = null;
+function gateBtn(sel, opt){
+  opt = opt || {};
+  if(GATE) clearInterval(GATE);
+  const t0 = Date.now();
+  const tick = function(){
+    const b = document.querySelector(sel);
+    if(!b){ clearInterval(GATE); GATE = null; return; }
+    const why = (opt.cond && !opt.cond()) ? (opt.condMsg || "⏳ 잠깐!")
+      : (opt.sound && !sndHeard()) ? "🔊 끝까지 듣는 중…"
+      : (Date.now() - t0 < (opt.min||0)) ? "👀 잘 보는 중…" : "";
+    if(why){
+      if(b.dataset.lbl == null) b.dataset.lbl = b.innerHTML;
+      b.disabled = true; b.style.opacity = .55; b.innerHTML = why;
+    } else {
+      b.disabled = false; b.style.opacity = 1;
+      if(b.dataset.lbl != null){ b.innerHTML = b.dataset.lbl; delete b.dataset.lbl; }
+      clearInterval(GATE); GATE = null;
+      if(opt.onOpen) opt.onOpen();
+    }
+  };
+  GATE = setInterval(tick, 200); tick();
+}
 function speak(text, rate){
+  sndBegin(text);
   if(SESSION && SESSION.tts && S && S.ttsHQ!==false){ speakServer(text, rate); return; }
   speakLocal(text, rate);
 }
@@ -763,16 +845,18 @@ function mkUtter(text, rate){
 }
 let ttsT = null, ttsRetryT = null;
 function speakLocal(text, rate){
-  if (!("speechSynthesis" in window)) return;
+  if (!("speechSynthesis" in window)){ sndFailed(SND.id, "기기 음성 없음"); return; }
   clearTimeout(ttsT); clearTimeout(ttsRetryT);
   try{ stopAudio(); }catch(e){}
   if(!voices.length) loadVoices();
   /* cancel() 바로 뒤에 speak() 하면 통째로 무시되는 기기가 있어 살짝 늦춘다 */
   const st = {on:false};
+  const sid = SND.id;
   const mk = function(){
     const u = mkUtter(text, rate);
-    u.onstart = function(){ st.on = true; TTS_START_SEEN = true; TTS_LAST_START = Date.now(); };
-    u.onerror = function(e){ const k = (e && e.error) || ""; if(k!=="interrupted" && k!=="canceled") sndLog("기기 음성 오류 "+k); };
+    u.onstart = function(){ st.on = true; TTS_START_SEEN = true; TTS_LAST_START = Date.now(); sndPlay(sid); };
+    u.onend = function(){ if(st.on) sndDone(sid); };
+    u.onerror = function(e){ const k = (e && e.error) || ""; if(k!=="interrupted" && k!=="canceled"){ sndLog("기기 음성 오류 "+k); sndFailed(sid, "기기 음성 오류 "+k); } };
     return u;
   };
   ttsT = setTimeout(function(){
@@ -861,6 +945,9 @@ async function speakServer(text, rate){
     const a = new Audio("data:audio/mp3;base64," + b64);
     a.playbackRate = ((rate || (S && S.rate) || 0.85) + 0.15);
     a.onerror = function(){ if(my===ttsSeq){ sndLog("서버 음성 파일 오류 → 기기 음성"); speakLocal(text, rate); } };
+    const sid = SND.id;
+    a.onplaying = function(){ sndPlay(sid); };
+    a.onended = function(){ sndDone(sid); };
     CURA = a;
     const pr = a.play();
     /* 재생이 막히면(아이폰 자동재생 차단 등) 조용히 실패한다 → 기기 음성으로 대체 */
@@ -1609,6 +1696,7 @@ function show(id){
   window.scrollTo(0,0);
 }
 function go(tab){
+  try{ sndHelpHide(); }catch(e){}
   try{ beeMicAbort(); }catch(e){}
   try{ ppStop(); }catch(e){}
   stopListen();
@@ -1728,7 +1816,7 @@ function renderHome(){
   let mission = "";
   if(!S.day.reviewCleared && due>0){
     mission = '<div class="card mission lockcard"><div class="mtitle">🔒 먼저 복습부터!</div>'
-      +'<div class="mdesc">오늘 복습할 단어는 <b>'+due+'개</b>! 이것만 끝내면<br>오늘의 새 단어가 열려요. 70% 넘게 한 번에 맞히면 <b>+'+REWARD.REVIEW_ALL+'</b> 보너스!'
+      +'<div class="mdesc">오늘 복습할 단어는 <b>'+due+'개</b>! 이것만 끝내면<br>오늘의 새 단어가 열려요. 처음에 한 번에 70% 넘게 맞혀야 🎁 1,000원에 가까워져!'
       +(bl>0 ? '<br><span style="font-size:12px">복습은 하루에 '+revCap()+'개까지만 나와요. 오늘 몫만 하면 끝! 😊</span>' : '')+'</div>'
       +'<button class="btn" onclick="startQuiz(\'review\')">복습 시작 🔁</button></div>';
   } else if(!s){
@@ -1742,7 +1830,7 @@ function renderHome(){
     else { stage=3; const gotN=s.words.filter(x=>x.got).length; cta='<button class="btn yellow" onclick="startQuiz(\'daily\')">퀴즈 시작 ('+gotN+'/'+s.words.length+')</button>'; prog=gotN; }
     const isExtra = S.day.sessions.indexOf(s)>0;
     mission = '<div class="card mission"><div class="mtitle">'+(isExtra?"🔥 추가 학습 중!":"📚 오늘의 단어 "+s.words.length+"개")+'</div>'
-      +'<div class="mdesc">'+(skipSpeak()?"3단계":"4단계")+'를 끝내고 퀴즈에서 <b>한 번에</b> 맞히면 단어당 <b>'+REWARD.WORD+'원</b>'+(isExtra?"":" + 70% 넘게 맞히면 보너스 <b>"+REWARD.DAILY_BONUS+"원</b>")+'!</div>'
+      +'<div class="mdesc">'+(skipSpeak()?"3단계":"4단계")+'를 끝내고 퀴즈까지!'+(isExtra?" 더 배우기는 영머니 없이 실력 쌓기 💪":"<br>🎁 복습과 오늘 단어를 처음에 70% 넘게 맞히면 <b>"+comma(REWARD.DAILY_BONUS)+"원</b> 한 번에!")+'</div>'
       + stageBar(stage)
       +'<div class="pbar"><i style="width:'+Math.round(prog/s.words.length*100)+'%"></i></div>'
       + cta + '</div>';
@@ -1750,7 +1838,7 @@ function renderHome(){
     const more = unlearnedPool().length>0;
     mission = '<div class="card mission center"><div class="bigemo">✅</div><div class="mtitle">오늘 미션 완료!</div>'
       +'<div class="mdesc">오늘 번 영머니 <b>'+comma(dayEarned())+'원</b> 🎉'
-      +(more && canExtra()?'<br>더 배우면 한 번에 맞힌 단어당 '+REWARD.WORD+'원을 더 벌 수 있어!':'')
+      +(more && canExtra()?'<br>더 배우면 실력이 쑥쑥! (영머니는 없어)':'')
       +(more && !canExtra() && backlogN()>0?'<br>밀린 복습부터 줄이자! 그래야 다 외운 단어가 🎓 졸업해':'')+'</div>'
       +(more && canExtra()?'<button class="btn yellow" onclick="addExtra()">🔥 더 배우기 (+10단어)</button>':'')
       +(backlogN()>0?'<button class="btn" style="margin-top:8px" onclick="addMoreReview()">🔁 밀린 복습 더 하기</button>':'')
@@ -1772,13 +1860,13 @@ function renderHome(){
   const dp = drillPool();
   if(S.day.reviewCleared && dp.length>=3){
     drillCard = '<div class="card"><div class="mtitle">🎯 오답 집중 훈련</div>'
-     +'<div class="mdesc">자주 틀린 단어 <b>'+dp.length+'개</b>를 다시 잡자! 끝까지 맞히면 <b>+'+REWARD.DRILL_CLEAR+'</b> 보너스.</div>'
+     +'<div class="mdesc">자주 틀린 단어 <b>'+dp.length+'개</b>를 다시 잡자! 연습이라 영머니는 없지만 실수 카운트가 줄어!</div>'
      +'<button class="btn" onclick="startQuiz(\'drill\')">훈련 시작</button></div>';
   }
   let reviewCard = "";
   if(S.day.reviewCleared && due>0){
     reviewCard = '<div class="card"><div class="mtitle">🔁 복습할 단어 '+due+'개</div>'
-      +'<div class="mdesc">한 번에 맞히면 단어당 <b>영머니 '+REWARD.REVIEW+'원</b>!<br>'+STAGE[GRAD_BOX]+'에서 한 번 더 맞히면 <b>🎓 졸업 +'+REWARD.GRAD+'원</b> — 다시 안 나와요.</div>'
+      +'<div class="mdesc">한 번에 맞힐 때마다 단어가 자라!<br>'+STAGE[GRAD_BOX]+'에서 한 번 더 맞히면 <b>🎓 졸업</b> — 다시 안 나와요.</div>'
       +'<button class="btn" onclick="startQuiz(\'review\')">복습 퀴즈 시작</button></div>';
   }
   /* 레벨업까지 얼마나 남았는지 — 목표가 보여야 더 하고 싶어진다 */
@@ -1804,6 +1892,7 @@ function renderHome(){
    +'<div class="statbox"><b>'+comma(S.earned)+'</b><span>모은 영머니</span></div>'
    +'<div class="statbox"><b>'+S.best+'</b><span>최고 연속일</span></div>'
    +'</div>'
+   + todayPrizeCard()
    + lvProg
    + mission + bossCard + reviewCard + drillCard
    +'<div class="card" style="display:flex;align-items:center;gap:12px">'
@@ -1842,6 +1931,30 @@ function addMoreReview(){
   S.day.revSet = set.concat(more); save();
   startQuiz("review");
 }
+/* 홈 맨 위 「🎁 오늘 제대로 끝내면 1,500원!」 — 아이가 처음에 보고 하고 싶어지게 (대표 지시 2026-12-23) */
+function todayPrizeCard(){
+  const total = REWARD.DAILY_BONUS + DAY_PRIZE_PP;
+  const s0 = S.day && S.day.sessions[0];
+  const racc = dayAcc("r:");
+  let wSt;
+  if(S.day.prize === 1) wSt = '<b style="color:#118A5C">✅ 받았어!</b>';
+  else if(S.day.prize === -1 || (S.day.reviewCleared && racc.n && racc.rate < PASS_RATE)) wSt = '<span style="color:#B23A2B">오늘은 놓쳤어 · 내일 다시!</span>';
+  else wSt = '<span>'+(!S.day.reviewCleared ? '① 복습부터' : (s0 && !s0.quizDone ? '② 오늘 단어 하는 중' : '도전 중'))+'</span>';
+  let pSt = '';
+  try{
+    const d = ppDay();
+    pSt = d.bon ? '<b style="color:#118A5C">✅ 받았어!</b>' : (ppAllDone() ? '<span style="color:#B23A2B">오늘은 놓쳤어 · 내일 다시!</span>' : '<span>도전 중</span>');
+  }catch(e){ pSt = '<span>도전 중</span>'; }
+  const row = (emo, nm, won, st, fn)=>'<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px dashed rgba(0,0,0,.12)">'
+    +'<span style="font-size:24px">'+emo+'</span><div style="flex:1"><div style="font-size:15px">'+nm+' <b>'+comma(won)+'원</b></div>'
+    +'<div style="font-size:12px">'+st+'</div></div>'+(fn ? '<button class="btn sm" style="width:auto" onclick="'+fn+'">가기</button>' : '')+'</div>';
+  return '<div class="card" style="background:#FFF4D6;border:2px solid var(--yellow-dk);padding:14px 16px">'
+    +'<div style="font-size:20px;line-height:1.3">🎁 오늘 제대로 끝내면 <b style="font-size:26px;color:#C2410C">'+comma(total)+'원</b>을 한 번에!</div>'
+    +'<div class="sub" style="font-size:12.5px;margin:4px 0 8px">처음에 한 번에 <b>70% 넘게</b> 맞히면 돼. 막 누르면 0원 🙅</div>'
+    + row("📚", "단어 (복습 + 오늘 단어)", REWARD.DAILY_BONUS, wSt, "")
+    + row("🐷", "페파피그 한 편", DAY_PRIZE_PP, pSt, (typeof goPeppa==="function" ? "goPeppa()" : ""))
+    +'</div>';
+}
 function addExtra(){
   if(!canExtra()){ renderHome(); return; }
   const ses = newSession();
@@ -1864,6 +1977,10 @@ function renderCard(){
   if(L.i>=len) L.i=len-1;
   const cur = s.words[L.i];
   L.cur = cur;
+  /* 처음 보는 카드는 발음을 끝까지 듣고 + 카드를 뒤집어 뜻을 봐야 「다음」이 열린다 (2026-12-23) */
+  const firstView = L.i >= (s.seen||0);
+  if(!L.flip) L.flip = {};
+  if(firstView) delete L.flip[cur.w];
   s.seen = Math.max(s.seen, L.i+1);
   if(s.seen>=len) s.seenAll = true;
   save();
@@ -1871,8 +1988,8 @@ function renderCard(){
   for(let i=0;i<len;i++){ dots += '<i class="'+(i<L.i?"done":(i===L.i?"now":""))+'"></i>'; }
   const lastBtn = (L.i===len-1)
     ? (s.exDone ? '<button class="btn" onclick="go(\'home\')">홈으로</button>'
-                : '<button class="btn yellow" onclick="startEx()">예문 연습 가기 ✏️</button>')
-    : '<button class="btn" onclick="nextCard()">다음 ▶</button>';
+                : '<button class="btn yellow" id="cardNext" onclick="startEx()">예문 연습 가기 ✏️</button>')
+    : '<button class="btn" id="cardNext" onclick="nextCard()">다음 ▶</button>';
   $("#scr-learn").innerHTML =
    '<div class="learnhead"><button class="minibtn" onclick="go(\'home\')">← 홈</button><div class="dots">'+dots+'</div></div>'
    + stageBar(0)
@@ -1893,9 +2010,11 @@ function renderCard(){
    +'<button class="btn ghost" style="flex:0 0 30%" onclick="prevCard()" '+(L.i===0?"disabled":"")+'>◀ 이전</button>'
    + lastBtn + '</div>';
   speak(cur.w);
+  if(firstView) gateBtn("#cardNext", {sound:true, min:1500, cond:()=>!!L.flip[cur.w], condMsg:"👆 카드를 눌러 뜻도 봐!"});
 }
-function flipIt(){ $("#flipCard").classList.toggle("on"); Sfx.flip(); }
-function nextCard(){ const s=curSession(); if(L.i < s.words.length-1){ L.i++; renderCard(); } }
+function flipIt(){ $("#flipCard").classList.toggle("on"); Sfx.flip(); if(L.cur){ if(!L.flip) L.flip = {}; L.flip[L.cur.w] = 1; } }
+function cardLocked(){ const b = $("#cardNext"), sc = $("#scr-learn"); return !!(b && b.disabled && sc && sc.classList.contains("on") && $("#flipCard")); }
+function nextCard(){ const s=curSession(); if(cardLocked()) return; if(L.i < s.words.length-1){ L.i++; renderCard(); } }
 function prevCard(){ if(L.i > 0){ L.i--; renderCard(); } }
 /* 「이미 알아요」 — 예전엔 누르기만 하면 외운 단어가 돼서, 계속 누르면 레벨업 500원 + 실제 선물까지 받았다(2026-12-23 대표 신고).
    이제 두 문제(뜻 고르기·단어 고르기)를 한 번에 맞혀야 아는 단어로 친다. 틀리면 오늘 배울 단어로 그대로 둔다.
@@ -1969,6 +2088,7 @@ function knowAns(i){
 
 /* ═══════════ 2단계: 예문 연습 (빈칸 채우기) ═══════════ */
 function startEx(){
+  if(cardLocked()) return;
   const s = curSession();
   if(!s){ go("home"); return; }
   if(!s.seenAll){ startLearn(); return; }
@@ -2011,7 +2131,7 @@ function exAnswer(idx){
   const s = curSession();
   const right = (idx===EXQ.correct);
   const bl = $("#exBlank"); if(bl) bl.textContent = EXQ.w.w;
-  const nb = '<button class="btn" style="margin-top:12px" onclick="exNext()">다음 ▶</button>';
+  const nb = '<button class="btn" id="exNextBtn" style="margin-top:12px" onclick="exNext()">다음 ▶</button>';
   if(right){
     Sfx.ok(); const b=$("#xopt"+idx); if(b) b.classList.add("ok");
     $("#xFeed").innerHTML = '<span class="good">딩동댕! 🎉</span>' + nb;
@@ -2022,9 +2142,10 @@ function exAnswer(idx){
     $("#xFeed").innerHTML = '<span class="oops">정답은 <b>'+esc(EXQ.w.w)+'</b>! 문장을 다시 들어 보자</span>' + nb;
     speak(EXQ.w.e);
   }
+  gateBtn("#exNextBtn", {sound:true, min:1200});   /* 정답 문장을 끝까지 들어야 다음 */
   save();
 }
-function exNext(){ const s=curSession(); s.exIdx++; save(); renderEx(); }
+function exNext(){ const b=$("#exNextBtn"); if(b && b.disabled) return; const s=curSession(); s.exIdx++; save(); renderEx(); }
 
 /* ═══════════ 3단계: 듣고 따라 말하기 ═══════════ */
 let SP = {fails:0};
@@ -2149,11 +2270,15 @@ function repOnce(){
   const s = curSession(), w = s.words[s.spIdx];
   const btn = $("#repBtn"); if(btn){ btn.disabled = true; btn.style.opacity=.6; }
   speak(w.s);
-  setTimeout(()=>{
-    s.reps++;
-    if(s.reps>=REP_MAX){ s.spStep=2; }   /* 최대까지 다 하면 자동으로 다음 단계 */
-    save(); renderSpeak();
-  }, Math.max(2200, w.s.length*100));
+  /* 정해진 시간이 아니라 소리가 실제로 끝난 뒤에 1번으로 센다 (2026-12-23) */
+  const my = SND.id, t0 = Date.now();
+  sndWhenDone(my, ()=>{
+    setTimeout(()=>{
+      s.reps++;
+      if(s.reps>=REP_MAX){ s.spStep=2; }   /* 최대까지 다 하면 자동으로 다음 단계 */
+      save(); renderSpeak();
+    }, Math.max(400, 1500 - (Date.now()-t0)));
+  });
 }
 function micGo(){
   const s = curSession(), w = s.words[s.spIdx];
@@ -2256,7 +2381,18 @@ function renderQ(){
   html += '</div><div class="qfeed" id="qFeed"></div>';
   $("#scr-quiz").innerHTML = html;
   Q.shownAt = Date.now();
-  if(type==="listen") speak(item.w);
+  if(type==="listen"){
+    /* 듣기 문제: 소리가 끝날 때까지 보기를 잠근다. 소리가 안 나면 단어를 글자로 보여 주고 연다 */
+    speak(item.w);
+    const my = SND.id, cur = Q.cur;
+    document.querySelectorAll("#scr-quiz .opt").forEach(b=>{ b.disabled = true; b.style.opacity = .55; });
+    sndWhenDone(my, st=>{
+      if(!Q || Q.cur !== cur) return;
+      document.querySelectorAll("#scr-quiz .opt").forEach(b=>{ b.disabled = false; b.style.opacity = 1; });
+      if(st === "fail"){ const h = $("#qHidden"); if(h) h.innerHTML = esc(item.w)+'<div class="sub" style="font-size:12px">🔇 소리가 안 나서 글자로 보여 줄게</div>'; }
+      Q.shownAt = Date.now();
+    });
+  }
 }
 function qExpl(item){
   return '<div class="card" style="margin-top:10px;padding:12px 14px;text-align:left">'
@@ -2264,7 +2400,8 @@ function qExpl(item){
    +'<div class="ex" style="font-size:14px;margin-top:6px">'+esc(item.e)+'</div>'
    +'<div class="ext">'+esc(item.t)+'</div>'
    +'<button class="spk" style="margin-top:8px" onclick="speak(WIDX[\''+item.w+'\'].e)">🔊 예문 듣기</button></div>'
-   +'<button class="btn" style="margin-top:12px" onclick="nextQ()">다음 ▶</button>';
+   +'<button class="btn" id="qNextBtn" style="margin-top:12px" onclick="nextQ()">다음 ▶</button>'
+   ;
 }
 function dstHit(ok){ const D=dst(); D.q++; if(ok) D.r++; }
 function quitQuiz(){
@@ -2349,10 +2486,10 @@ function qAnswer(idx, el){
       if(first) pay = REWARD.DRILL_WORD;
       feed = '<span class="good">정답! '+(item._req?'':'실수 카운트 -1! ')+'💪</span>';
     }
-    if(!first && Q.mode!=="daily") feed += '<div class="sub" style="font-size:12px;margin-top:4px">다시 맞힌 건 영머니가 없어. 처음에 한 번에 맞혀야 영머니!</div>';
-    if(!first && Q.mode==="daily" && item.hits===1) feed += '<div class="sub" style="font-size:12px;margin-top:4px">처음에 틀린 단어라 영머니는 없어. 그래도 외우는 게 진짜 이득!</div>';
+    if(!first && Q.mode!=="daily" && pay===0 && (REWARD.REVIEW>0)) feed += '<div class="sub" style="font-size:12px;margin-top:4px">다시 맞힌 건 영머니가 없어. 처음에 한 번에 맞혀야 영머니!</div>';
+    if(!first && Q.mode==="daily" && item.hits===1 && REWARD.WORD>0) feed += '<div class="sub" style="font-size:12px;margin-top:4px">처음에 틀린 단어라 영머니는 없어. 그래도 외우는 게 진짜 이득!</div>';
     if(pay>0){ addMoney(pay, el); Q.earned += pay; } else save();
-    $("#qFeed").innerHTML = feed + qExpl(item);
+    $("#qFeed").innerHTML = feed + qExpl(item); gateBtn("#qNextBtn", {min:1200});   /* 해설을 볼 시간 */
   } else {
     if(first) P[key] = 0;
     if(el) el.classList.add("bad");
@@ -2384,7 +2521,7 @@ function qAnswer(idx, el){
       $("#qFeed").innerHTML = '<span class="oops">정답은 <b>'+esc(Q.cur.opts[correct])+'</b> · 이따 다시!</span>';
     }
     save();
-    const qf = $("#qFeed"); if(qf) qf.innerHTML += qExpl(item);
+    const qf = $("#qFeed"); if(qf){ qf.innerHTML += qExpl(item); gateBtn("#qNextBtn", {min:1200}); }
   }
 }
 function nextQ(){
@@ -2402,12 +2539,16 @@ function finishDaily(){
   if(s.quizDone){ go("home"); return; }
   s.quizDone = true;
   /* 보너스는 「처음에 한 번에 맞힌 비율」이 PASS_RATE 이상일 때만 (찍어서 끝까지 가도 보너스 없음) */
-  const acc = sesAcc(s), pass = acc.rate >= PASS_RATE;
+  /* 오늘 완료 보너스 1,000원 (대표 지시 2026-12-23 「정확하게 다 했으면 천 원」):
+     오늘 단어를 70% 넘게 한 번에 + 오늘 복습도 70% 넘게 한 번에 맞혔을 때만. 복습이 없던 날은 단어만 본다. */
+  const acc = sesAcc(s), racc0 = dayAcc("r:");
+  const revPass = racc0.n === 0 || racc0.rate >= PASS_RATE;
+  const pass = acc.rate >= PASS_RATE && revPass;
   s.perfect = (acc.r === acc.n && acc.n>0);
   let bonus = s.perfect ? REWARD.PERFECT : 0;
   let streakBonus = 0;
   if(idx===0){
-    if(pass) bonus += REWARD.DAILY_BONUS;
+    if(pass){ bonus += REWARD.DAILY_BONUS; S.day.prize = 1; } else S.day.prize = -1;
     if(S.lastDone === addDays(t,-1)) S.streak++; else if(S.lastDone !== t) S.streak = 1;
     S.lastDone = t;
     if(S.streak > S.best) S.best = S.streak;
@@ -2425,9 +2566,9 @@ function finishDaily(){
   $("#scr-quiz").innerHTML =
    '<div class="card center" style="padding:28px 20px"><div class="bigemo">🎉</div>'
    +'<h2 style="font-size:22px;margin-bottom:6px">'+(idx===0?"오늘 미션 완료!":"추가 학습 완료!")+'</h2>'
-   +(s.perfect ? '<span class="lvbadge" style="background:#FFF4D6;color:#7A5600">💯 한 번에 올 클리어! +'+REWARD.PERFECT+'</span>' : '')
+   +(s.perfect ? '<span class="lvbadge" style="background:#FFF4D6;color:#7A5600">💯 한 번에 올 클리어!'+(REWARD.PERFECT?' +'+REWARD.PERFECT:'')+'</span>' : '')
    +'<p class="sub" style="margin-top:8px">한 번에 맞힌 단어 <b>'+acc.r+' / '+acc.n+'</b>'
-   +(idx===0 ? (pass ? ' · 오늘 미션 보너스 <b>+'+REWARD.DAILY_BONUS+'</b>' : '<br>70% 넘게 한 번에 맞히면 미션 보너스 <b>+'+REWARD.DAILY_BONUS+'</b>! 내일은 천천히 읽고 골라 보자 💪') : '')+'</p>'
+   +(idx===0 ? (pass ? '<br>🏆 오늘 완료 보너스 <b>+'+comma(REWARD.DAILY_BONUS)+'원</b>!' : '<br>'+(acc.rate >= PASS_RATE ? '오늘 복습' : '오늘 단어')+'을 70% 넘게 한 번에 맞혀야 오늘 완료 보너스 <b>'+comma(REWARD.DAILY_BONUS)+'원</b>! 내일은 천천히 읽고 골라 보자 💪') : '')+'</p>'
    +'<div class="statrow" style="margin-top:14px">'
    +'<div class="statbox"><b>'+s.words.length+'</b><span>외운 단어</span></div>'
    +'<div class="statbox"><b>+'+comma(s.earned)+'</b><span>이번에 번 영머니</span></div>'
@@ -2448,7 +2589,11 @@ function finishReview(){
     S.day.reviewCleared = true;
     if(!S.day.reviewBonusGiven && racc.rate < PASS_RATE){
       S.day.reviewBonusGiven = true;   /* 70% 못 넘으면 오늘 복습 보너스는 없다 */
-      bonusHtml = '<p class="sub" style="margin-bottom:10px">한 번에 맞힌 게 '+racc.r+' / '+racc.n+'개야. 70% 넘으면 복습 보너스 <b>+'+REWARD.REVIEW_ALL+'</b>! 내일 다시 도전!</p>';
+      bonusHtml = '<p class="sub" style="margin-bottom:10px">한 번에 맞힌 게 '+racc.r+' / '+racc.n+'개야. 70%가 안 돼서 오늘 🎁 '+comma(REWARD.DAILY_BONUS)+'원은 어려워. 내일 다시 도전!</p>';
+    }
+    if(!S.day.reviewBonusGiven && !(REWARD.REVIEW_ALL>0)){
+      S.day.reviewBonusGiven = true;
+      bonusHtml = '<p class="sub" style="margin-bottom:10px">👍 복습 통과! 이제 오늘 단어까지 끝내면 🎁 <b>'+comma(REWARD.DAILY_BONUS)+'원</b>!</p>';
     }
     if(!S.day.reviewBonusGiven){
       S.day.reviewBonusGiven = true;
@@ -2542,18 +2687,32 @@ function renderStore(cat){
    +'<div class="grid">'+grid+'</div>'
    +'<p class="sub" style="margin-top:14px;font-size:12px">※ 간식은 2025~26 편의점 실제가, 장난감·굿즈는 시중가 기준.<br>여기서 산 물건은 부모님이 진짜로 사 주시는 약속이에요!</p>';
 }
-/* 뽑기 경품 = 상점 목록 중 3,000원 이하 전부. 싼 건 자주, 비싼 건 가끔 (꽝 없음) */
+/* 뽑기 경품 = 상점 목록 중 700~3,000원.
+   2026-12-23 대표 지시 「인형뽑기로 계속 돈을 번다 — 거의 본전 가격대 물건이 많이 나오게」:
+   예전 가중치로는 기본 상점에서 한 판 평균 약 1,640원어치가 나와 1,000원 내고 600원 넘게 벌었다.
+   이제 상점 목록이 어떻든 「한 판 평균 경품값」이 CLAW_EV(=뽑기값 1,000원, 본전)가 되도록 확률을 맞춘다 —
+   기본 상점이면 700원 약 55% · 1,200원 약 23% · 1,500원 약 18% · 더 비싼 건 가끔(CLAW_FLOOR).
+   상점에 싼 상품이 모자라 본전이 안 되면 가장 싼 쪽으로 최대한 기운다. 되돌리지 말 것. */
 const CLAW_FEE = 1000, CLAW_MIN = 700, CLAW_MAX = 3000;   /* 뽑기 1회 값 · 경품 최저가 · 최고가 */
+const CLAW_EV = CLAW_FEE, CLAW_SPREAD = 400, CLAW_FLOOR = 0.003;
 /* 700원 미만은 뽑기에 안 나온다 (대표 지시 2026-09-13 — 「똥침당하기 50원」 같은 장난 상품이 나왔다) */
 function clawPool(){ return ITEMS.filter(it=>it && it.pr>=CLAW_MIN && it.pr<=CLAW_MAX); }
-function clawWeight(pr){ return pr<=1000?30 : pr<=1500?22 : pr<=2000?12 : pr<=2500?6 : 4; }
+/* 가운데 값 c 근처 가격일수록 잘 나온다. c 를 이분 탐색해서 평균 경품값을 CLAW_EV 에 맞춘다 */
+function clawWeightsFor(pool, c){ return pool.map(it=>Math.exp(-Math.pow((it.pr-c)/CLAW_SPREAD,2)) + CLAW_FLOOR); }
+function clawEV(pool, ws){ let W=0, E=0; pool.forEach((it,i)=>{ W+=ws[i]; E+=ws[i]*it.pr; }); return W ? E/W : 0; }
+function clawWeights(pool){
+  let lo = CLAW_MIN, hi = CLAW_MAX;
+  for(let k=0;k<50;k++){ const mid=(lo+hi)/2; if(clawEV(pool, clawWeightsFor(pool, mid)) > CLAW_EV) hi = mid; else lo = mid; }
+  return clawWeightsFor(pool, lo);
+}
 function pickClawPrize(){
   const pool = clawPool();
   if(!pool.length) return null;
+  const ws = clawWeights(pool);
   const draw = ()=>{
-    let tot = 0; pool.forEach(it=>{ tot += clawWeight(it.pr); });
+    let tot = 0; ws.forEach(w=>{ tot += w; });
     let r = Math.random()*tot;
-    for(const it of pool){ const w = clawWeight(it.pr); if(r < w) return it; r -= w; }
+    for(let i=0;i<pool.length;i++){ if(r < ws[i]) return pool[i]; r -= ws[i]; }
     return pool[pool.length-1];
   };
   let p = draw();
@@ -3146,7 +3305,7 @@ function renderReview(){
   if(due.length>0){
     const locked = S.day && !S.day.reviewCleared;
     top = '<div class="card'+(locked?' lockcard':'')+'"><div class="mtitle">'+(locked?"🔒 복습 먼저 끝내자!":"🔁 오늘 복습할 단어 "+due.length+"개")+'</div>'
-     +'<div class="mdesc">'+(locked?"복습 <b>"+due.length+"개</b>를 끝내야 오늘의 새 단어가 열려요.<br>":"")+'맞히면 단어당 <b>+'+REWARD.REVIEW+'</b>, 오늘 복습을 모두 끝내면 <b>+'+REWARD.REVIEW_ALL+'</b> 보너스!'
+     +'<div class="mdesc">'+(locked?"복습 <b>"+due.length+"개</b>를 끝내야 오늘의 새 단어가 열려요.<br>":"")+'처음에 한 번에 70% 넘게 맞히고 오늘 단어까지 끝내면 🎁 <b>'+comma(REWARD.DAILY_BONUS)+'원</b>!'
      +(bl>0 ? '<br><span style="font-size:12px">복습은 하루 '+revCap()+'개까지만! 나머지는 다음에 천천히 나와요 😊</span>' : '')+'</div>'
      +'<button class="btn" onclick="startQuiz(\'review\')">복습 퀴즈 시작</button></div>';
   } else {
@@ -5530,6 +5689,7 @@ function scESave(){
    문장 상자 1~5: 맞히면 한 칸 위(PP_GAP 일 뒤 다시), 틀리면 한 칸 아래·내일 다시. 5칸에서 또 맞히면 졸업(다시 안 나옴).
 
    영머니 (돈은 「기억해서 첫 시도에 맞게 말한 순간」과 「실제로 끝까지 본 영상」에만)
+     (2026-12-23 밤부터: 아래 개별 금액은 모두 0, 오늘 완료 PP_DAY 500원 한 번에 — 대표 지시)
      · 영상 90% 이상 실제 재생 PP_WATCH(50) — 에피소드마다 평생 1번
      · 새 문장 첫 시도 정답 PP_NEW(30) · 복습 문장 첫 시도 정답 PP_REV(20) — 문장마다 하루 1번(첫 답만 본다)
      · 낱말 조각 맞추기로 답하면 절반 (영어 낱말이 화면에 보여 더 쉽다)
@@ -5545,7 +5705,8 @@ function scESave(){
    의 한 편짜리 영상이다. 상태: S.peppa (ppSt() 가 채운다). 숫자만 저장해 상태 JSON 을 키우지 않는다. */
 const PP_REV_CAP = 10;
 const PP_GAP = [0, 1, 3, 7, 14, 30];          /* 상자 n 에 들어가면 PP_GAP[n] 일 뒤 다시 */
-const PP_WATCH = 50, PP_NEW = 30, PP_REV = 20, PP_DAY = 100, PP_GRAD = 100;
+/* 2026-12-23 밤 대표 지시: 페파피그는 제대로 끝냈을 때 500원 한 번에 (문장·영상·졸업마다 주던 돈은 0) */
+const PP_WATCH = 0, PP_NEW = 0, PP_REV = 0, PP_DAY = 500, PP_GRAD = 0;
 const PP_WATCH_NEED = 0.9;                     /* 영상 길이의 90% 이상 실제로 재생돼야 */
 const PP_PASS_NEW = 4;                         /* 새 문장 5개 중 이만큼 첫 시도에 맞혀야 하루 완료 보너스 */
 const PP_REDO_MAX = 2;                         /* 채점 전에 다시 말하기 할 수 있는 횟수 */
@@ -5747,7 +5908,7 @@ function renderPeppa(){
   if(!ppClockOK()) h += '<div class="card" style="background:#FFECEC;font-size:14px">⏰ 기기 날짜가 이상해. 날짜가 맞을 때까지 영머니는 안 나와.</div>';
   /* ① 복습 */
   if(revN){
-    h += step("🔁", "복습 문장 "+revN+"개", revLeft ? "한글만 보고 영어로 말하기 · 첫 시도에 맞히면 +"+PP_REV+"원" : "오늘 복습 끝!", revLeft ? "now" : "done");
+    h += step("🔁", "복습 문장 "+revN+"개", revLeft ? "한글만 보고 영어로 말하기" : "오늘 복습 끝!", revLeft ? "now" : "done");
     if(revLeft) h += '<button class="btn yellow" style="margin:-4px 0 12px" onclick="ppRecall(\'rev\')">복습 시작 🔁</button>';
   }
   /* ② 오늘 에피소드 */
@@ -5762,9 +5923,9 @@ function renderPeppa(){
       +'<div style="font-size:15px">'+esc(ep.t)+' <span class="sub" style="font-size:13px">('+esc(ep.k)+')</span></div>'
       +(lock ? '<div class="sub" style="font-size:13px;margin-top:4px">🔒 복습을 먼저 끝내면 열려!</div>' : '')+'</div>';
     const S4 = [["👀","미리 보기","오늘 문장 5개를 한 번 듣기"],
-                ["📺","영상 보기","영어 자막 켜고 끝까지 · +"+PP_WATCH+"원 (처음 볼 때)"],
+                ["📺","영상 보기","영어 자막 켜고 끝까지 (빨리 감기·배속은 안 세)"],
                 ["🗣️","따라 말하기","듣고 녹음하고 내 목소리와 비교"],
-                ["🧠","기억해서 말하기","한글만 보고 영어로 · 첫 시도 정답 +"+PP_NEW+"원"]];
+                ["🧠","기억해서 말하기","한글만 보고 영어로 · 첫 시도에 맞혀야 해"]];
     S4.forEach((x,i)=>{ h += step(x[0], (i+1)+". "+x[1], x[2], lock ? "lock" : (i<st ? "done" : (i===st ? "now" : "lock"))); });
     if(!lock && st < 4){
       const lbl = ["미리 보기 시작 👀","영상 보러 가기 📺","따라 말하기 🗣️","기억해서 말하기 🧠"][st];
@@ -5775,13 +5936,12 @@ function renderPeppa(){
     h += '<div class="card mission center"><div class="bigemo">✅</div><div class="mtitle">오늘 페파피그 끝!</div>'
       +'<div class="mdesc">'+(d.bon ? '오늘 완료 보너스 <b>+'+PP_DAY+'원</b> 받았어! ' : '')+'내일 또 새 에피소드가 기다려 🐷</div></div>';
   }
-  h += '<div class="card" style="padding:12px 14px"><div class="mtitle" style="font-size:16px">💰 영머니는 이럴 때만</div>'
+  h += '<div class="card" style="padding:12px 14px;border:2px solid var(--yellow-dk)"><div class="mtitle" style="font-size:16px">🎁 제대로 끝내면 '+comma(PP_DAY)+'원 한 번에!</div>'
     +'<div style="font-size:13.5px;line-height:1.75;word-break:keep-all">'
-    +'· 한글만 보고 <b>첫 시도에</b> 맞게 말하면: 새 문장 '+PP_NEW+'원 · 복습 '+PP_REV+'원<br>'
-    +'· 영상을 끝까지 보면 '+PP_WATCH+'원 (빨리 감기·배속은 안 세)<br>'
-    +'· 오늘 할 일 다 끝 + 새 문장 '+PP_PASS_NEW+'개 이상 첫 시도 정답이면 +'+PP_DAY+'원<br>'
-    +'· 문장이 졸업하면(1·3·7·14·30일 뒤 복습 다 통과) +'+PP_GRAD+'원<br>'
-    +'· 힌트를 봤거나, 틀리고 다시 맞힌 건 0원</div></div>';
+    +'· 복습 문장 다 하고<br>'
+    +'· 영상을 끝까지 보고 (빨리 감기·배속은 안 세)<br>'
+    +'· 새 문장 5개 중 <b>'+PP_PASS_NEW+'개 이상</b>을 한글만 보고 <b>첫 시도에</b> 맞게 말하면<br>'
+    +'· 힌트를 봤거나 틀리고 다시 맞힌 건 안 쳐</div></div>';
   h += '<button class="btn ghost sm" onclick="ppArchive()">📼 지난 에피소드 다시 보기 (영머니 없음)</button>';
   $("#scr-peppa").innerHTML = h;
 }
@@ -5818,7 +5978,13 @@ function renderPpPre(){
   h += '<button class="btn yellow" '+(all?'':'disabled style="opacity:.5"')+' onclick="ppPreDone()">'+(all?'영상 보러 가기 📺':'🔊 를 다 눌러야 넘어가')+'</button>';
   $("#scr-peppa").innerHTML = h;
 }
-function ppPreSay(i){ const e = ppTodayEp(); if(!e || !PPV) return; speak(e.ss[i][0]); PPV.heard[i] = 1; renderPpPre(); }
+/* 🔊 를 누르기만 해서는 안 되고 소리가 끝나야 ✅ (소리가 안 나는 기기는 4초 뒤 ✅ + 도움 띠) */
+function ppPreSay(i){
+  const e = ppTodayEp(); if(!e || !PPV) return;
+  speak(e.ss[i][0]);
+  const my = SND.id, v = PPV;
+  sndWhenDone(my, ()=>{ if(PPV !== v) return; v.heard[i] = 1; renderPpPre(); });
+}
 function ppPreDone(){ const e = ppTodayEp(); if(!e || !PPV || !e.ss.every((x,i)=>PPV.heard[i])) return; ppAdvance(1); ppWatch(); }
 
 /* ── ② 영상 보기 ── 유튜브 플레이어(IFrame API). 0.5초마다 「재생 중 · 보통 속도 이하 · 화면 보이는 중」 인
@@ -5945,7 +6111,9 @@ function ppShadow(i){
 }
 function ppShadowSay(rate){
   const e = ppTodayEp(); if(!e || !PPV || PPV.m!=="shadow") return;
-  speak(e.ss[PPV.i][0], rate===1 ? undefined : rate); PPV.heard++; renderPpShadow();
+  speak(e.ss[PPV.i][0], rate===1 ? undefined : rate);
+  const my = SND.id, v = PPV;
+  sndWhenDone(my, ()=>{ if(PPV !== v || PPV.m!=="shadow") return; v.heard++; if(!PPREC.busy) renderPpShadow(); });   /* 끝까지 들어야 1번 */
 }
 function renderPpShadow(state){
   const e = ppTodayEp(), x = e.ss[PPV.i];
@@ -5954,7 +6122,7 @@ function renderPpShadow(state){
   else if(!CANREC || micState==="no") rec = '<p class="sub" style="font-size:13px">🎙️ 이 기기는 녹음이 안 돼. 🔊 듣고 소리 내서 두 번 따라 말해 봐!</p>';
   else rec = '<button class="micbtn" onclick="ppRecStart()">🎤</button><p class="sub" style="font-size:13px">듣자마자 똑같이 따라 말해 봐!'+(PPV.recs?' · 녹음 '+PPV.recs+'번 했어':'')+'</p>'
     +(PPREC.url ? '<div class="btnrow" style="margin:6px 0"><button class="btn ghost sm" onclick="ppPlayMine()">▶ 내 목소리</button><button class="btn ghost sm" onclick="ppShadowSay(1)">🔊 원어민</button></div>' : '');
-  const canNext = PPV.heard >= 1;
+  const canNext = PPV.heard >= 1 && (PPV.recs >= 1 || !CANREC || micState==="no");
   $("#scr-peppa").innerHTML = ppHead("🗣️ 따라 말하기 "+(PPV.i+1)+" / "+e.ss.length)
     +'<div class="card center" style="padding:18px 14px">'
     +'<div class="sub" style="font-size:13px"><i>'+esc(x[2])+'</i></div>'
@@ -5962,10 +6130,11 @@ function renderPpShadow(state){
     +'<div class="sub" style="font-size:14px;margin-bottom:10px">'+esc(x[1])+'</div>'
     +'<div class="btnrow" style="margin-bottom:8px"><button class="btn ghost sm" onclick="ppShadowSay(1)">🔊 듣기</button><button class="btn ghost sm" onclick="ppShadowSay(0.7)">🐢 천천히</button></div>'
     + rec + '</div>'
-    +'<button class="btn yellow" '+(canNext?'':'disabled style="opacity:.5"')+' onclick="ppShadowNext()">'+(PPV.i+1 < e.ss.length ? '다음 문장 ▶' : '다 했어! 기억해서 말하기 🧠')+'</button>';
+    +'<button class="btn yellow" '+(canNext?'':'disabled style="opacity:.5"')+' onclick="ppShadowNext()">'+(!canNext ? (PPV.heard < 1 ? '🔊 끝까지 한 번 들어 봐' : '🎤 한 번 따라 말해 봐!') : (PPV.i+1 < e.ss.length ? '다음 문장 ▶' : '다 했어! 기억해서 말하기 🧠'))+'</button>';
 }
 function ppShadowNext(){
   const e = ppTodayEp(); if(!e || !PPV || PPV.m!=="shadow" || PPV.heard < 1) return;
+  if(!(PPV.recs >= 1 || !CANREC || micState==="no")) return;   /* 녹음 되는 기기는 한 번은 따라 말해야 */
   if(PPV.i+1 < e.ss.length) ppShadow(PPV.i+1);
   else { ppRecStop(true); ppAdvance(3); ppRecall("new"); }
 }
