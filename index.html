@@ -6390,10 +6390,12 @@ function renderPpShadow(state){
   const e = ppTodayEp(), x = e.ss[PPV.i];
   let rec;
   if(state==="rec") rec = '<button class="micbtn listening" onclick="ppRecStop()">⏹</button><p class="sub" style="font-size:13px">말하는 중... 다 말했으면 눌러! (8초 뒤 자동으로 멈춰)</p>';
-  else if(!CANREC || micState==="no") rec = '<p class="sub" style="font-size:13px">🎙️ 이 기기는 녹음이 안 돼. 🔊 듣고 소리 내서 두 번 따라 말해 봐!</p>';
+  else if(!CANREC) rec = '<p class="sub" style="font-size:13px">🎙️ 이 기기는 녹음이 안 돼. 🔊 듣고 소리 내서 두 번 따라 말해 봐!</p>';
+  else if(micState==="no") rec = ppMicOffHtml("ppShadow("+PPV.i+")");
   else rec = '<button class="micbtn" onclick="ppRecStart()">🎤</button><p class="sub" style="font-size:13px">듣자마자 똑같이 따라 말해 봐!'+(PPV.recs?' · 녹음 '+PPV.recs+'번 했어':'')+'</p>'
+    +(PPV.recNote ? '<div style="font-size:14px;color:var(--bad);margin:4px 0">'+PPV.recNote+'</div>' : '')
     +(PPREC.url ? '<div class="btnrow" style="margin:6px 0"><button class="btn ghost sm" onclick="ppPlayMine()">▶ 내 목소리</button><button class="btn ghost sm" onclick="ppShadowSay(1)">🔊 원어민</button></div>' : '');
-  const canNext = PPV.heard >= 1 && (PPV.recs >= 1 || !CANREC || micState==="no");
+  const canNext = PPV.heard >= 1 && (PPV.recs >= 1 || !CANREC);
   $("#scr-peppa").innerHTML = ppHead("🗣️ 따라 말하기 "+(PPV.i+1)+" / "+e.ss.length)
     +'<div class="card center" style="padding:18px 14px">'
     +'<div class="sub" style="font-size:13px"><i>'+esc(x[2])+'</i></div>'
@@ -6405,9 +6407,40 @@ function renderPpShadow(state){
 }
 function ppShadowNext(){
   const e = ppTodayEp(); if(!e || !PPV || PPV.m!=="shadow" || PPV.heard < 1) return;
-  if(!(PPV.recs >= 1 || !CANREC || micState==="no")) return;   /* 녹음 되는 기기는 한 번은 따라 말해야 */
+  if(!(PPV.recs >= 1 || !CANREC)) return;   /* 녹음 되는 기기는 목소리가 실제로 들린 녹음이 한 번은 있어야. 마이크를 꺼도 못 넘어간다 */
   if(PPV.i+1 < e.ss.length) ppShadow(PPV.i+1);
   else { ppRecStop(true); ppAdvance(3); ppRecall("new"); }
+}
+/* 목소리 확인(VAD): 녹음하는 동안 마이크 소리 세기를 재서 「말소리가 난 시간」을 센다.
+   말 안 하고 녹음 단추만 눌렀다 떼면 넘어가지 못하게 (대표 지시 2026-12-23 「말 안 하는 것도 있어」). */
+function ppVoiceNeed(sent){ const n = ppWords(sent).length; return Math.max(500, n * 120); }   /* 낱말 사이 쉼을 빼고도 넉넉하게 — 아이가 갇히지 않게 낮게 잡음 */
+function ppVadStart(stream){
+  const R = {voiced:0, max:0, dead:false, stop:()=>({voiced:R.voiced, dead:R.max === 0})};
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext; if(!AC){ R.stop = ()=>({voiced:0, dead:true}); return R; }
+    const ac = new AC(), src = ac.createMediaStreamSource(stream), an = ac.createAnalyser();
+    an.fftSize = 1024; src.connect(an);
+    const buf = new Float32Array(an.fftSize);
+    try{ if(ac.state === "suspended") ac.resume(); }catch(e){}
+    const t = setInterval(()=>{
+      try{
+        if(an.getFloatTimeDomainData) an.getFloatTimeDomainData(buf);
+        else { const b8 = new Uint8Array(an.fftSize); an.getByteTimeDomainData(b8); for(let i=0;i<b8.length;i++) buf[i] = (b8[i]-128)/128; }
+        let sq = 0; for(let i=0;i<buf.length;i++) sq += buf[i]*buf[i];
+        const rms = Math.sqrt(sq / buf.length);
+        if(rms > R.max) R.max = rms;
+        if(rms > 0.015) R.voiced += 50;
+      }catch(e){}
+    }, 50);
+    R.stop = ()=>{ clearInterval(t); try{ src.disconnect(); ac.close(); }catch(e){} return {voiced:R.voiced, dead:R.max === 0}; };
+  }catch(e){ R.stop = ()=>({voiced:0, dead:true}); }
+  return R;
+}
+/* 마이크를 꺼 둔(거부한) 기기: 넘어가는 길 대신 켜는 방법을 보여 준다 */
+function ppMicOffHtml(again){
+  return '<div style="font-size:14px;line-height:1.7;background:#FFF4E0;border-radius:12px;padding:10px">🎙️ <b>마이크가 꺼져 있어.</b> 말해야 다음으로 갈 수 있어!<br>'
+    +'<span class="sub" style="font-size:12.5px">아이폰·아이패드: 주소창 <b>aA</b> → 웹 사이트 설정 → 마이크 <b>허용</b> (홈 화면 앱이면 설정 앱 → Safari → 마이크)</span></div>'
+    +'<button class="btn ghost sm" style="margin-top:8px" onclick="micState=CANREC?\'unknown\':\'no\';'+again+'">🎤 마이크 다시 켜 보기</button>';
 }
 async function ppRecStart(){
   if(PPREC.busy || !PPV || PPV.m!=="shadow") return;
@@ -6417,15 +6450,23 @@ async function ppRecStart(){
     const stream = await navigator.mediaDevices.getUserMedia({audio:true});
     const mr = new MediaRecorder(stream);
     PPREC.mr = mr; PPREC.chunks = []; PPREC.busy = true; PPREC.stream = stream;
+    const vad = ppVadStart(stream);
     mr.ondataavailable = ev=>{ if(ev.data && ev.data.size) PPREC.chunks.push(ev.data); };
     mr.onstop = ()=>{
       try{ stream.getTracks().forEach(t=>t.stop()); }catch(err){}
+      const vr = vad.stop();
       micMode(false);
       if(PPREC.drop){ PPREC.drop = false; PPREC.busy = false; return; }
       if(PPREC.url){ try{ URL.revokeObjectURL(PPREC.url); }catch(err){} }
       PPREC.url = URL.createObjectURL(new Blob(PPREC.chunks, {type: mr.mimeType || "audio/mp4"}));
       PPREC.busy = false; micState = "ok";
-      if(PPV && PPV.m==="shadow"){ PPV.recs++; renderPpShadow(); setTimeout(ppPlayMine, 250); }
+      if(PPV && PPV.m==="shadow"){
+        const e2 = ppTodayEp(), need = e2 ? ppVoiceNeed(e2.ss[PPV.i][0]) : 700;
+        /* vr.dead = 소리 세기를 못 재는 기기(값이 계속 0) → 확인할 수 없으니 녹음만으로 인정 */
+        if(vr.dead || vr.voiced >= need){ PPV.recs++; PPV.recNote = ""; }
+        else PPV.recNote = "🙉 목소리가 거의 안 들렸어. 크게 끝까지 따라 말해 줘!";
+        renderPpShadow(); setTimeout(ppPlayMine, 250);
+      }
     };
     mr.start(); renderPpShadow("rec");
     PPREC.t = setTimeout(()=>{ try{ if(mr.state==="recording") mr.stop(); }catch(err){} }, 8000);
@@ -6471,7 +6512,7 @@ function ppQShow(){
   const relearn = PPV.kind==="rev" ? (sid in ppDay().rd) : (sid in ppDay().nd);
   PPV.sid = sid; PPV.heard = null; PPV.note = ""; PPV.redo = 0; PPV.hint = false; PPV.res = null;
   PPV.relearn = relearn; PPV.t0 = Date.now();
-  PPV.tiles = (!ppCanMic() || ppTiles()) ? 1 : 0;
+  PPV.tiles = (!SRCls || ppTiles()) ? 1 : 0;   /* 마이크를 꺼서 조각으로 피하는 길은 없다 — 꺼져 있으면 켜는 법을 보여 준다 */
   PPV.pick = []; PPV.tileBad = false;
   PPV.pool = ppTilePool(sid);
   renderPpRecall(); show("peppa");
@@ -6511,7 +6552,7 @@ function renderPpRecall(state){
       +'<div class="beetiles">'
       + PPV.pool.map((t,k)=>PPV.pick.indexOf(t)>=0 ? '' : '<button class="beetile sm" style="padding:0 8px;font-size:16px;cursor:pointer" onclick="ppTile('+k+')">'+esc(t.w)+'</button>').join('') + '</div>'
       +'<p class="sub" style="font-size:12.5px">낱말을 순서대로 눌러 문장을 만들어. 필요 없는 낱말도 2개 섞여 있어! (조각으로 맞히면 영머니 절반)</p>'
-      +(ppCanMic() && !ppTiles() ? '<div><button class="knowbtn" onclick="PPV.tiles=0;renderPpRecall()">🎤 말하기로 할래</button></div>' : '');
+      +(SRCls && !ppTiles() ? '<div><button class="knowbtn" onclick="PPV.tiles=0;renderPpRecall()">🎤 말하기로 할래</button></div>' : '');
   } else if(state==="rec"){
     h += '<button class="micbtn listening" onclick="ppMicStop()">⏹</button><p class="sub" style="font-size:13px">듣는 중... 다 말했으면 눌러!</p>'
       +'<div id="ppLive" class="sub" style="font-size:15px;min-height:22px"></div>';
@@ -6524,15 +6565,24 @@ function renderPpRecall(state){
       +(PPV.redo < PP_REDO_MAX ? '<button class="btn ghost" onclick="ppMicStart()">🔁 다시 말하기 ('+(PP_REDO_MAX-PPV.redo)+')</button>' : '')+'</div>';
   } else {
     h += (PPV.note ? '<div class="sub" style="font-size:13.5px;margin-bottom:6px">'+PPV.note+'</div>' : '')
-      +'<button class="micbtn" onclick="ppMicStart()">🎤</button><p class="sub" style="font-size:13px">누르고 영어 문장을 말해 봐!</p>'
-      +'<button class="knowbtn" onclick="ppTileMode()">🧩 말하기가 안 되면 낱말 조각으로</button>';
+      +(micState==="no" ? ppMicOffHtml("renderPpRecall()")
+        : '<button class="micbtn" onclick="ppMicStart()">🎤</button><p class="sub" style="font-size:13px">누르고 영어 문장을 말해 봐!</p>')
+      +(ppFailN(PPV.sid) >= PP_TILE_AFTER
+        ? '<button class="knowbtn" onclick="ppTileMode()">🧩 앱이 계속 못 알아들으면 낱말 조각으로 (영머니 없음)</button>'
+        : '<div class="sub" style="font-size:12px;margin-top:4px">앱이 못 알아들어도 '+PP_TILE_AFTER+'번 말해 보면 🧩 낱말 조각 길이 열려.</div>');
   }
   if(!PPV.hint && !PPV.relearn) h += '<div><button class="knowbtn" style="opacity:.8" onclick="ppHint()">💡 모르겠어, 들려줘 (이 문장은 0원·틀린 걸로)</button></div>';
   else if(PPV.hint) h += '<div class="sub" style="font-size:12.5px;margin-top:6px">💡 힌트를 들었어. 이번엔 연습으로 말해 보자!</div><button class="btn ghost sm" onclick="speak(ppSent(PPV.sid)[0])">🔊 다시 듣기</button>';
   h += '</div>';
   $("#scr-peppa").innerHTML = h;
 }
-function ppTileMode(){ if(!PPV || PPV.m!=="recall" || PPV.res) return; ppMicAbort(); PPV.tiles = 1; PPV.heard = null; renderPpRecall(); }
+/* 말하기 실패 횟수(문장마다, 그날) — 앱이 아이 말을 계속 못 알아들을 때 갇히지 않게 조각 길을 연다.
+   이 길로 맞혀도 영머니 0원·상자는 틀린 것으로(그 전에 이미 첫 답이 틀림으로 적혀 있다) → 편법이 안 된다. */
+const PP_TILE_AFTER = 3;
+function ppFailN(sid, add){ const d = ppDay(); if(!d.mf) d.mf = {}; if(add){ d.mf[sid] = (d.mf[sid]||0) + add; save(); } return d.mf[sid] || 0; }
+function ppTileMode(){ if(!PPV || PPV.m!=="recall" || PPV.res) return;
+  if(SRCls && !ppTiles() && ppFailN(PPV.sid) < PP_TILE_AFTER && micState!=="no") return;
+  ppMicAbort(); PPV.tiles = 1; PPV.heard = null; renderPpRecall(); }
 function ppHint(){
   if(!PPV || PPV.m!=="recall" || PPV.res) return;
   PPV.hint = true;
@@ -6563,7 +6613,7 @@ function ppMicAbort(){ if(PPREC2){ PPREC2.done = true; try{ PPREC2.rec.abort(); 
 function ppMicStart(){
   if(!PPV || PPV.m!=="recall" || PPV.res) return;
   if(PPV.heard != null){ if(PPV.redo >= PP_REDO_MAX) return; PPV.redo++; }
-  if(!ppCanMic()){ PPV.tiles = 1; renderPpRecall(); return; }
+  if(!ppCanMic()){ renderPpRecall(); return; }
   stopAudio(); stopListen(); ppMicAbort();
   let rec; try{ rec = new SRCls(); }catch(e){ PPV.tiles = 1; renderPpRecall(); return; }
   rec.lang = "en-US"; rec.continuous = false; rec.interimResults = true; rec.maxAlternatives = 1;
@@ -6594,12 +6644,13 @@ function ppMicStop(){ const R = PPREC2; if(!R) return; try{ R.rec.stop(); }catch
 function ppHeard(R){
   if(!PPV || PPV.m!=="recall" || PPV.sid !== R.sid || PPV.res) return;
   if(R.err==="not-allowed" || R.err==="service-not-allowed" || R.err==="audio-capture"){
-    micState = "no"; PPV.tiles = 1; PPV.note = ""; renderPpRecall(); return;
+    micState = "no"; PPV.note = ""; renderPpRecall(); return;
   }
   const said = (R.fin + " " + R.interim).trim();
   if(!said){
     PPV.note = R.err==="network" ? "🌐 음성 인식은 인터넷이 있어야 돼." : "🙉 잘 안 들렸어. 조금 더 크게 다시!";
     if(PPV.redo > 0) PPV.redo--;   /* 아무것도 못 들은 건 기회를 쓰지 않은 걸로 */
+    ppFailN(PPV.sid, 1);           /* 그래도 「말해 봤는데 못 알아들음」은 조각 길 열기 횟수에 센다 */
     renderPpRecall(); return;
   }
   PPV.heard = said; renderPpRecall();
@@ -6644,13 +6695,13 @@ function ppFinish(ok, said, msg){
   }
   /* 줄 정리: 맨 앞을 빼고, 틀렸으면 맨 끝에 한 번 더(다시 익히기) */
   const q = ppQueue(); q.shift();
-  if(!ok && !PPV.relearn) q.push(sid);
+  if(!ok){ q.push(sid); ppFailN(sid, 1); }   /* 맞힐 때까지 다시 나온다 (다 외워서 말해야 끝) */
   save();
   if(ok) Sfx.ok(); else Sfx.bad();
   let m = msg;
   if(ok && first) m = (won ? "+"+won+"원! " : "") + (grad ? "🎓 이 문장 졸업! 이제 다시 안 나와." : (PPV.kind==="rev" ? "다음 복습은 "+PP_GAP[P.c[sid][0]]+"일 뒤!" : "내일 복습에서 또 만나!"));
   else if(ok && !first) m = "맞았어! (힌트·다시 익히기라 영머니는 없어)";
-  else if(!ok && !PPV.relearn) m = (msg || "") + " 이 문장은 조금 뒤에 한 번 더 나와.";
+  else if(!ok) m = (msg || "") + " 이 문장은 조금 뒤에 또 나와. 맞혀야 끝!";
   PPV.res = {ok:ok, said:said, msg:m};
   renderPpRecall();
 }
