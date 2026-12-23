@@ -475,12 +475,23 @@ nav button.on .ni{transform:scale(1.12)}
 </div>
 <script>
 /* ═══════════ 설정/상수 (v2 보상 체계) ═══════════ */
-const REWARD = { WORD:50, RETRY:25, DAILY_BONUS:100, PERFECT:100, REVIEW:10, REVIEW_ALL:100, PLACE:300, LEVELUP:500, STREAK7:300, BOSS_WORD:10, BOSS_CLEAR:500, BOSS_PERFECT:200, DRILL_WORD:10, DRILL_CLEAR:50, SPELL:30, SPELL_RE:5, SPELL_PERFECT:100, SPELL_PRACTICE:20, SPELL_MATCH:20, MID:20, MID_Q:10, BEE:20, BEE_Q:10 };
+const REWARD = { WORD:60, RETRY:0, DAILY_BONUS:150, PERFECT:100, REVIEW:15, REVIEW_ALL:100, GRAD:30, PLACE:300, LEVELUP:500, STREAK7:300, BOSS_WORD:10, BOSS_CLEAR:500, BOSS_PERFECT:200, DRILL_WORD:10, DRILL_CLEAR:50, SPELL:30, SPELL_RE:0, SPELL_PERFECT:100, SPELL_PRACTICE:20, SPELL_MATCH:20, MID:20, MID_Q:10, BEE:20, BEE_Q:10 };
 const STAGE = ["","🌱","🌿","🪴","🌲","🌳","👑","🎓"];
 const DAILY_N = 10;
 const LV_NAME = ["왕초보 🐥", "미국 G1 🐣", "미국 G2 🌱", "미국 G2+ 🌿", "미국 G3 🌳", "미국 G4 👑"];
 const LV_MIN = 0, LV_MAX = 5;
 const BOX_GAP = [0, 1, 3, 7, 14, 30, 60];
+/* ── 학습·보상 재설계 (대표 지시 2026-12-23 「버튼만 눌러서 돈 버는 방법 막고, 다 외운 단어는 그만 나오게」) ──
+   근거: 인출 연습(스스로 떠올려 맞히기) + 연속 재학습(Rawson·Dunlosky — 날을 띄워 3~4번 다시 맞히면 오래 남고 그 뒤로는 효과가 거의 안 는다).
+   · 복습은 box1(1일)→2(3일)→3(7일)→4(14일). box4 에서 맞히면 졸업(box 7). 예전엔 box6(60일)까지 가야 해서 약 4달 걸렸다.
+   · 새 단어는 퀴즈에서 서로 다른 문제 모양으로 NEW_HITS(2)번 맞혀야 「배운 단어」.
+   · 돈은 「처음 보고 한 번에 맞힌 것」만. 다시 맞힌 건 0원. 보너스는 한 번에 맞힌 비율 PASS_RATE(70%) 이상일 때만.
+   · ANS_MIN_MS 안에 누른 답은 무시(읽지 않고 막 누르기 차단).
+   되돌리지 말 것. */
+const GRAD_BOX = 4, NEW_HITS = 2, PASS_RATE = 0.7, ANS_MIN_MS = 800;
+const EXTRA_MAX = 1;      /* 「더 배우기」는 하루 1번까지 — 무제한이면 복습이 폭증한다 */
+const KNOW_MAX = 10;      /* 「이미 알아요」 확인 시험은 하루 10번까지 */
+const SRS_V = 2;          /* 졸업 기준을 바꾼 판 — 옛 계정의 box5·6 단어를 한 번 졸업시킨다 */
 /* 말하기 따라하기: 1번만 하면 넘어갈 수 있고, 원하면 3번까지 더 연습 (대표 지시 2026-09-15) */
 const REP_NEED = 1, REP_MAX = 3;
 
@@ -570,7 +581,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026121201;
+const APP_VER = 2026122301;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -1420,6 +1431,8 @@ function defaultState(){ return {
   mid:null,     /* 중간고사 대비 기록 {miss, done, day} — midSt() 가 채운다 */
   bee:null,     /* 🐝 스펠링 비 기록 {miss, done, best, day} — beeSt() 가 채운다 */
   ppin:"",      /* 부모 잠금번호 4자리 */
+  maxDay:"",    /* 지금까지 본 가장 늦은 날짜 — clockOK() 날짜 되돌리기 막기 */
+  srsV:0,       /* 졸업 기준 판 번호 — migrateSRS() 가 SRS_V 로 올린다 */
   learned:{},   /* word -> {lv, box, next, date} */
   day:null,     /* {date, sessions:[], reviewCleared, reviewBonusGiven} */
   buys:[], log:[]
@@ -1430,8 +1443,22 @@ let WIDX = {};
 function buildIndex(){ WIDX={}; for(const lv in WORDS){ WORDS[lv].forEach(a=>{ WIDX[a[0]]={w:a[0],k:a[1],e:a[2],t:a[3],s:a[4],st:a[5],lv:Number(lv)}; }); } }
 
 function updateMoney(){ $("#moneyVal").textContent = comma(S.money); }
+/* 기기 날짜를 되돌리면(지금까지 본 가장 늦은 날보다 이르면) 영머니를 주지 않는다 — 날짜 바꿔서 「오늘」 보상을 또 받는 구멍 */
+function clockOK(){
+  const t = todayStr();
+  if(!S.maxDay || t > S.maxDay){ S.maxDay = t; return true; }
+  return t >= S.maxDay;
+}
+/* 영머니는 반드시 addMoney 나 grant 로만 준다 (S.money += 직접 쓰지 말 것) */
+function grant(n){
+  if(!(n>0) || !clockOK()) return 0;
+  S.money += n; S.earned += n; updateMoney();
+  return n;
+}
 function addMoney(n, el, label){
-  S.money += n; S.earned += n; updateMoney(); bumpMoney(); Sfx.coin();
+  if(!(n>0)) return;
+  if(!clockOK()){ save(); return; }
+  grant(n); bumpMoney(); Sfx.coin();
   if(el){ const r = el.getBoundingClientRect(); coinFly((label||"") + "+" + comma(n), r.left + r.width/2, r.top); }
   save();
 }
@@ -1451,7 +1478,8 @@ function unlearnedPool(){
 function newSession(){
   const pool = unlearnedPool();
   if(!pool.length) return null;
-  const words = pool.slice(0, DAILY_N).map(x=>Object.assign({},x,{got:false,missed:false}));
+  const n = (S.day && S.day.sessions && S.day.sessions.length) ? DAILY_N : dailyN();
+  const words = pool.slice(0, n).map(x=>Object.assign({},x,{got:false,missed:false,hits:0,asked:false}));
   return { words, seen:0, seenAll:false, exIdx:0, exDone:false, spIdx:0, spStep:0, reps:0, spDone:false, quizDone:false, earned:0, perfect:true };
 }
 function pickDay(){
@@ -1516,6 +1544,20 @@ function drillPool(){
     .sort((a,b)=>(b.ref.miss||0)-(a.ref.miss||0))
     .slice(0,10);
 }
+/* 졸업 기준이 box6→box4 로 바뀌었다(2026-12-23). 이미 14일 간격 이상을 맞혀 온 단어(box≥5)는 한 번에 졸업. */
+function migrateSRS(){
+  if((S.srsV||0) >= SRS_V) return;
+  for(const w in S.learned){
+    const r = S.learned[w];
+    if(r && (r.box||1) > GRAD_BOX && (r.box||1) < 7){ r.box = 7; r.next = ""; }
+  }
+  S.srsV = SRS_V;
+  if(S.day && Array.isArray(S.day.revSet)) S.day.revSet = S.day.revSet.filter(w=>S.learned[w] && S.learned[w].next);
+  save();
+}
+function isGrad(r){ return !!r && (r.box||1) >= 7; }
+/* 오늘 새 단어 개수 — 복습이 많이 밀리면 5개로 줄인다(그래도 매일 새 단어는 나온다) */
+function dailyN(){ return allDue().length > revCap()*2 ? 5 : DAILY_N; }
 function unlearnedIn(lv){ return WORDS[lv].filter(a=>!S.learned[a[0]]); }
 /* 레벨업 선물: 상점 상품 중 700~5,000원짜리 하나를 공짜로 (대표 지시 2026-09-15) */
 const LEVELUP_MIN = 700, LEVELUP_MAX = 5000;
@@ -1610,7 +1652,7 @@ function startBeginner(){
   const nm = $("#nmInput") ? $("#nmInput").value.trim() : "";
   S.name = nm || S.name || "친구";
   S.level = 0; S.placed = true;
-  S.money += REWARD.PLACE; S.earned += REWARD.PLACE;
+  grant(REWARD.PLACE);
   logEv("place",{lv:0});
   save(); ac(); updateMoney();
   pickDay(); renderHome(); show("home");
@@ -1659,7 +1701,7 @@ function finishPlacement(){
   S.level = lvl;
   const first = !S.placed;
   S.placed = true;
-  if(first){ S.money += REWARD.PLACE; S.earned += REWARD.PLACE; }
+  if(first){ grant(REWARD.PLACE); }
   logEv("place",{lv:lvl});
   updateMoney(); save(); pickDay();
   confetti(); Sfx.tada();
@@ -1683,7 +1725,7 @@ function renderHome(){
   let mission = "";
   if(!S.day.reviewCleared && due>0){
     mission = '<div class="card mission lockcard"><div class="mtitle">🔒 먼저 복습부터!</div>'
-      +'<div class="mdesc">오늘 복습할 단어는 <b>'+due+'개</b>! 이것만 끝내면<br>오늘의 새 단어가 열려요. 다 맞히면 <b>+'+REWARD.REVIEW_ALL+'</b> 보너스!'
+      +'<div class="mdesc">오늘 복습할 단어는 <b>'+due+'개</b>! 이것만 끝내면<br>오늘의 새 단어가 열려요. 70% 넘게 한 번에 맞히면 <b>+'+REWARD.REVIEW_ALL+'</b> 보너스!'
       +(bl>0 ? '<br><span style="font-size:12px">복습은 하루에 '+revCap()+'개까지만 나와요. 오늘 몫만 하면 끝! 😊</span>' : '')+'</div>'
       +'<button class="btn" onclick="startQuiz(\'review\')">복습 시작 🔁</button></div>';
   } else if(!s){
@@ -1697,7 +1739,7 @@ function renderHome(){
     else { stage=3; const gotN=s.words.filter(x=>x.got).length; cta='<button class="btn yellow" onclick="startQuiz(\'daily\')">퀴즈 시작 ('+gotN+'/'+s.words.length+')</button>'; prog=gotN; }
     const isExtra = S.day.sessions.indexOf(s)>0;
     mission = '<div class="card mission"><div class="mtitle">'+(isExtra?"🔥 추가 학습 중!":"📚 오늘의 단어 "+s.words.length+"개")+'</div>'
-      +'<div class="mdesc">'+(skipSpeak()?"3단계":"4단계")+'를 끝내면 단어당 <b>'+REWARD.WORD+'원</b>'+(isExtra?"":" — 하루 10개면 <b>500원</b>+보너스")+'!</div>'
+      +'<div class="mdesc">'+(skipSpeak()?"3단계":"4단계")+'를 끝내고 퀴즈에서 <b>한 번에</b> 맞히면 단어당 <b>'+REWARD.WORD+'원</b>'+(isExtra?"":" + 70% 넘게 맞히면 보너스 <b>"+REWARD.DAILY_BONUS+"원</b>")+'!</div>'
       + stageBar(stage)
       +'<div class="pbar"><i style="width:'+Math.round(prog/s.words.length*100)+'%"></i></div>'
       + cta + '</div>';
@@ -1705,8 +1747,10 @@ function renderHome(){
     const more = unlearnedPool().length>0;
     mission = '<div class="card mission center"><div class="bigemo">✅</div><div class="mtitle">오늘 미션 완료!</div>'
       +'<div class="mdesc">오늘 번 영머니 <b>'+comma(dayEarned())+'원</b> 🎉'
-      +(more?'<br>더 배우면 단어당 50원을 더 벌 수 있어!':'')+'</div>'
-      +(more?'<button class="btn yellow" onclick="addExtra()">🔥 더 배우기 (+10단어)</button>':'')
+      +(more && canExtra()?'<br>더 배우면 한 번에 맞힌 단어당 '+REWARD.WORD+'원을 더 벌 수 있어!':'')
+      +(more && !canExtra() && backlogN()>0?'<br>밀린 복습부터 줄이자! 그래야 다 외운 단어가 🎓 졸업해':'')+'</div>'
+      +(more && canExtra()?'<button class="btn yellow" onclick="addExtra()">🔥 더 배우기 (+10단어)</button>':'')
+      +(backlogN()>0?'<button class="btn" style="margin-top:8px" onclick="addMoreReview()">🔁 밀린 복습 더 하기</button>':'')
       +'<button class="btn ghost sm" style="margin-top:8px" onclick="startLearn()">오늘 단어 다시 보기</button></div>';
   }
   let bossCard = "";
@@ -1714,11 +1758,11 @@ function renderHome(){
     /* 잠겨 있어도 보여 준다 — 안 보이면 「없어졌다」고 생각한다 (2026-09-29) */
     bossCard = '<div class="card" style="background:#3A3658;border-color:#241F3D">'
      +'<div class="mtitle" style="color:#CFC9F0">🔒 👾 주말 보스 퀴즈가 기다리는 중!</div>'
-     +'<div class="mdesc" style="color:#B9B3DC">위 <b>복습</b>을 먼저 끝내면 열려.<br>깨면 <b style="color:#FFD64D">+'+REWARD.BOSS_CLEAR+'</b>, 한 번에 다 맞히면 <b style="color:#FFD64D">+'+REWARD.BOSS_PERFECT+'</b> 더!</div></div>';
+     +'<div class="mdesc" style="color:#B9B3DC">위 <b>복습</b>을 먼저 끝내면 열려.<br>70% 넘게 한 번에 맞히면 <b style="color:#FFD64D">+'+REWARD.BOSS_CLEAR+'</b>, 한 번에 다 맞히면 <b style="color:#FFD64D">+'+REWARD.BOSS_PERFECT+'</b> 더!</div></div>';
   }
   if(S.day.reviewCleared && bossAvailable()){
     bossCard = '<div class="card" style="background:#2E2A4A;border-color:#1F1C36"><div class="mtitle" style="color:#FFD64D">👾 주말 보스 퀴즈 등장!</div>'
-     +'<div class="mdesc" style="color:#D8D4F0">이번 주에 배운 단어 종합 시험! 깨면 <b style="color:#FFD64D">+'+REWARD.BOSS_CLEAR+'</b>, 한 번에 다 맞히면 <b style="color:#FFD64D">+'+REWARD.BOSS_PERFECT+'</b> 추가!</div>'
+     +'<div class="mdesc" style="color:#D8D4F0">이번 주에 배운 단어 종합 시험! 70% 넘게 한 번에 맞히면 <b style="color:#FFD64D">+'+REWARD.BOSS_CLEAR+'</b>, 한 번에 다 맞히면 <b style="color:#FFD64D">+'+REWARD.BOSS_PERFECT+'</b> 추가!</div>'
      +'<button class="btn yellow" onclick="startQuiz(\'boss\')">보스전 시작 ⚔️</button></div>';
   }
   let drillCard = "";
@@ -1731,7 +1775,7 @@ function renderHome(){
   let reviewCard = "";
   if(S.day.reviewCleared && due>0){
     reviewCard = '<div class="card"><div class="mtitle">🔁 복습할 단어 '+due+'개</div>'
-      +'<div class="mdesc">복습 퀴즈를 맞히면 단어당 <b>영머니 '+REWARD.REVIEW+'원</b>!<br>👑에서 한 번 더 맞히면 <b>🎓 졸업</b> — 다시 안 나와요.</div>'
+      +'<div class="mdesc">한 번에 맞히면 단어당 <b>영머니 '+REWARD.REVIEW+'원</b>!<br>'+STAGE[GRAD_BOX]+'에서 한 번 더 맞히면 <b>🎓 졸업 +'+REWARD.GRAD+'원</b> — 다시 안 나와요.</div>'
       +'<button class="btn" onclick="startQuiz(\'review\')">복습 퀴즈 시작</button></div>';
   }
   /* 레벨업까지 얼마나 남았는지 — 목표가 보여야 더 하고 싶어진다 */
@@ -1776,7 +1820,23 @@ function renderHome(){
    +'<div class="sub" style="font-size:13px">'+esc(S.school[0].nm)+(S.school.length>1?' 외 '+(S.school.length-1)+'세트':'')+' · 시험 연습하면 영머니!</div></div>'
    +'<button class="btn sm yellow" style="width:auto" onclick="goSchool()">가기</button></div>' : '');
 }
+/* 「더 배우기」: 오늘 복습을 다 했고, 밀린 복습이 없고, 하루 EXTRA_MAX 번까지 */
+function canExtra(){
+  if(!S.day || !S.day.reviewCleared || backlogN()>0 || (S.day.sessions.length-1) >= EXTRA_MAX) return false;
+  const s0 = S.day.sessions[0];
+  return !s0 || (s0.quizDone && sesAcc(s0).rate >= PASS_RATE);   /* 오늘 단어를 70% 넘게 한 번에 맞혔을 때만 더 배운다 */
+}
+/* 밀린 복습을 오늘 더 하고 싶을 때 — 다음 묶음(revCap 개)을 오늘 목록에 얹는다 */
+function addMoreReview(){
+  if(!S.day || !S.day.reviewCleared) { startQuiz("review"); return; }
+  const set = S.day.revSet || [];
+  const more = allDue().filter(x=>set.indexOf(x.w)<0).slice(0, revCap()).map(x=>x.w);
+  if(!more.length){ renderHome(); return; }
+  S.day.revSet = set.concat(more); save();
+  startQuiz("review");
+}
 function addExtra(){
+  if(!canExtra()){ renderHome(); return; }
   const ses = newSession();
   if(!ses){ renderHome(); return; }
   S.day.sessions.push(ses); save();
@@ -1830,19 +1890,70 @@ function renderCard(){
 function flipIt(){ $("#flipCard").classList.toggle("on"); Sfx.flip(); }
 function nextCard(){ const s=curSession(); if(L.i < s.words.length-1){ L.i++; renderCard(); } }
 function prevCard(){ if(L.i > 0){ L.i--; renderCard(); } }
+/* 「이미 알아요」 — 예전엔 누르기만 하면 외운 단어가 돼서, 계속 누르면 레벨업 500원 + 실제 선물까지 받았다(2026-12-23 대표 신고).
+   이제 두 문제(뜻 고르기·단어 고르기)를 한 번에 맞혀야 아는 단어로 친다. 틀리면 오늘 배울 단어로 그대로 둔다.
+   하루 KNOW_MAX 번, 같은 단어는 하루 한 번. 아는 단어도 14일 뒤 한 번 더 맞혀야 🎓 졸업. 영머니는 없다. */
+let KC = null;
 function knowIt(){
   const s = curSession(), cur = s.words[L.i];
-  const t = todayStr();
-  S.learned[cur.w] = {lv:cur.lv, box:3, next:addDays(t, BOX_GAP[3]), date:t, miss:0};
+  const P = dayPaid();
+  S.day.knowN = S.day.knowN || 0;
+  if(("k:"+cur.w) in P){
+    openModal('<div class="center"><div class="bigemo">📚</div><p class="sub" style="margin:8px 0 16px">이 단어는 오늘 이미 확인했어.<br>같이 배워 보자!</p><button class="btn" onclick="closeModal()">좋아</button></div>');
+    return;
+  }
+  if(S.day.knowN >= KNOW_MAX){
+    openModal('<div class="center"><div class="bigemo">✋</div><p class="sub" style="margin:8px 0 16px">「이미 알아요」는 하루 '+KNOW_MAX+'번까지야.<br>나머지는 같이 배워 보자!</p><button class="btn" onclick="closeModal()">좋아</button></div>');
+    return;
+  }
+  S.day.knowN++;
+  P["k:"+cur.w] = 0; save();
+  KC = {w:cur, idx:L.i, step:0, types:shuffle(["ek","ke"])};
+  renderKnow();
+}
+function renderKnow(){
+  const type = KC.types[KC.step];
+  const o = makeOptions(KC.w, type);
+  KC.opts = o.opts; KC.correct = o.correct; KC.lock = false;
+  let html = '<div class="center"><div class="qtype" style="margin-bottom:6px">✔ 정말 아는지 확인! ('+(KC.step+1)+'/2)</div>'
+    + (type==="ek" ? '<div class="qword" style="font-size:30px">'+esc(KC.w.w)+'</div><div class="sub">뜻을 골라 봐</div>'
+                   : '<div class="qmean">'+esc(KC.w.k)+'</div><div class="sub">영어 단어를 골라 봐</div>')
+    + '</div><div class="opts" style="margin-top:10px">';
+  KC.opts.forEach((x,i)=>{ html += '<button class="opt" onclick="knowAns('+i+')">'+esc(x)+'</button>'; });
+  html += '</div><div class="qfeed" id="kFeed"></div>';
+  openModal(html);
+  KC.shownAt = Date.now();
+}
+function knowAns(i){
+  if(!KC || KC.lock) return;
+  if(Date.now() - KC.shownAt < ANS_MIN_MS){ const f=$("#kFeed"); if(f) f.innerHTML='<span class="oops">앗, 너무 빨라! 👀 읽고 골라 줘</span>'; return; }
+  KC.lock = true;
+  if(i !== KC.correct){
+    Sfx.bad();
+    openModal('<div class="center"><div class="bigemo">🤔</div><h3 style="text-align:center">아직 헷갈리는구나!</h3>'
+     +'<p class="sub" style="text-align:center;margin:8px 0 16px">정답은 <b>'+esc(KC.opts[KC.correct])+'</b>.<br><b>'+esc(KC.w.w)+'</b>는 오늘 같이 배워 보자 💪</p>'
+     +'<button class="btn" onclick="closeModal()">좋아!</button></div>');
+    KC = null; return;
+  }
+  Sfx.ok();
+  if(KC.step === 0){ KC.step = 1; renderKnow(); return; }
+  /* 두 문제 다 맞힘 → 아는 단어 (14일 뒤 한 번 더 맞히면 졸업) */
+  const s = curSession(), cur = KC.w, t = todayStr();
+  dayPaid()["k:"+cur.w] = 1;
+  S.learned[cur.w] = {lv:cur.lv, box:GRAD_BOX, next:addDays(t, BOX_GAP[GRAD_BOX]), date:t, miss:0, known:1};
   logEv("know",{w:cur.w});
+  const at = s.words.indexOf(cur);
+  KC = null;
+  if(at<0){ closeModal(); save(); renderCard(); return; }
   const pool = unlearnedPool();
   if(pool.length){
-    s.words[L.i] = Object.assign({}, pool[0], {got:false,missed:false});
-    openModal('<div class="center"><div class="bigemo">👍</div><h3 style="text-align:center">좋아, 아는 단어는 넘어가자!</h3>'
-     +'<p class="sub" style="text-align:center;margin:8px 0 16px"><b>'+esc(cur.w)+'</b>는 아는 단어로 저장했어.<br>대신 새 단어 <b>'+esc(pool[0].w)+'</b>가 나왔어!</p>'
+    s.words[at] = Object.assign({}, pool[0], {got:false,missed:false,hits:0});
+    openModal('<div class="center"><div class="bigemo">👍</div><h3 style="text-align:center">진짜 아는구나!</h3>'
+     +'<p class="sub" style="text-align:center;margin:8px 0 16px"><b>'+esc(cur.w)+'</b>는 아는 단어로 저장했어. 2주 뒤에 한 번만 더 맞히면 🎓 졸업!<br>대신 새 단어 <b>'+esc(pool[0].w)+'</b>가 나왔어!</p>'
      +'<button class="btn" onclick="closeModal()">새 단어 보기</button></div>');
   } else {
-    s.words.splice(L.i,1);
+    closeModal();
+    s.words.splice(at,1);
     if(!s.words.length){ s.seenAll=true; s.exDone=true; s.spDone=true; s.quizDone=true; save(); go("home"); return; }
     if(s.seen>s.words.length) s.seen=s.words.length;
   }
@@ -2094,7 +2205,7 @@ function startQuiz(mode){
     items = drillPool();
     if(items.length<3){ go("home"); return; }
   }
-  Q = {mode, queue:shuffle(items), total:items.length, i:0, lock:false, timer:null, earned:0, right:0, perfect:true};
+  Q = {mode, queue:shuffle(items), total:items.length, i:0, lock:false, timer:null, earned:0, right:0, perfect:true, shownAt:0};
   renderQ(); show("quiz");
 }
 function makeOptions(item, type){
@@ -2109,7 +2220,9 @@ function makeOptions(item, type){
 }
 function renderQ(){
   const item = Q.queue[Q.i];
-  const type = ["ek","ke","listen"][Math.floor(Math.random()*3)];
+  /* 새 단어 두 번째 확인은 처음 맞힌 것과 다른 문제 모양으로 (같은 모양이면 위치·모양만 기억해도 맞힌다) */
+  const types = ["ek","ke","listen"].filter(x=>!(Q.mode==="daily" && (item.hits||0)>0 && x===item.okType));
+  const type = types[Math.floor(Math.random()*types.length)];
   const {opts, correct} = makeOptions(item, type);
   Q.cur = {item, type, opts, correct};
   Q.lock = false;
@@ -2135,6 +2248,7 @@ function renderQ(){
   opts.forEach((o,idx)=>{ html += '<button class="opt" id="qopt'+idx+'" onclick="qAnswer('+idx+',this)">'+esc(o)+'</button>'; });
   html += '</div><div class="qfeed" id="qFeed"></div>';
   $("#scr-quiz").innerHTML = html;
+  Q.shownAt = Date.now();
   if(type==="listen") speak(item.w);
 }
 function qExpl(item){
@@ -2150,74 +2264,116 @@ function quitQuiz(){
   if(Q) clearTimeout(Q.timer);
   go(Q && Q.mode==="review" ? "review" : "home");
 }
+/* ── 오늘의 영머니 장부: S.day.paid["모드첫글자:단어"] = 1(처음에 한 번에 맞힘) / 0(처음에 틀림·이미 씀)
+   한 번 기록된 문제는 그날 다시 맞혀도 돈이 없다. 퀴즈를 나갔다 다시 들어와도 그대로다. ── */
+function dayPaid(){ if(!S.day.paid) S.day.paid = {}; return S.day.paid; }
+function dayAcc(prefix){
+  const P = dayPaid(); let n=0, r=0;
+  for(const k in P){ if(k.indexOf(prefix)===0){ n++; if(P[k]===1) r++; } }
+  return {n, r, rate: n ? r/n : 0};
+}
+/* 새 단어 세션의 「처음에 한 번에 맞힌 비율」 */
+function sesAcc(s){
+  const P = dayPaid(); let r=0;
+  s.words.forEach(w=>{ const k="n:"+w.w; if(P[k]===1 || (!(k in P) && w.got && !w.missed)) r++; });
+  return {n:s.words.length, r, rate: s.words.length ? r/s.words.length : 0};
+}
+function qRequeue(item){ Q.queue.splice(Math.min(Q.i+4, Q.queue.length), 0, item); }
+function qTooFast(){
+  const f = $("#qFeed"); if(!f) return;
+  f.innerHTML = '<span class="oops">앗, 너무 빨라! 👀 문제를 읽고 골라 줘</span>';
+}
 function qAnswer(idx, el){
-  if(Q.lock) return; Q.lock = true;
+  if(Q.lock) return;
+  if(Date.now() - (Q.shownAt||0) < ANS_MIN_MS){ qTooFast(); return; }   /* 읽지도 않고 막 누르기 차단 */
+  Q.lock = true;
   clearTimeout(Q.timer);
   const {item, type, correct} = Q.cur;
   const right = (idx===correct);
   const t = todayStr();
+  const P = dayPaid(), key = Q.mode.charAt(0)+":"+item.w;
+  const first = !(key in P);
   if(type==="listen"){ const h=$("#qHidden"); if(h) h.textContent = item.w; }
   const cb = $("#qopt"+correct);
   if(right){
-    el.classList.add("ok"); Sfx.ok();
+    if(el) el.classList.add("ok"); Sfx.ok();
     if(type==="ke") speak(item.w);
     Q.right++;
+    if(first) P[key] = 1;
     dstHit(1); logEv("q",{w:item.w, m:Q.mode, ok:1});
     let feed = '<span class="good">정답! 🎉</span>';
+    let pay = 0;
     if(Q.mode==="daily"){
       const s = curSession();
-      item.got = true;
-      const earn = item.missed ? REWARD.RETRY : REWARD.WORD;
-      s.earned += earn;
-      S.learned[item.w] = {lv:item.lv, box:1, next:addDays(t,1), date:t, miss:(item.missed?1:0)};
-      addMoney(earn, el);
-      Q.earned += earn;
+      item.hits = (item.hits||0) + 1; item.okType = type;
+      if(first) pay = REWARD.WORD;
+      if(item.hits >= NEW_HITS){
+        item.got = true;
+        S.learned[item.w] = {lv:item.lv, box:1, next:addDays(t,1), date:t, miss:(item.missed?1:0)};
+        feed = '<span class="good">정답! 🌱 <b>'+esc(item.w)+'</b> 외웠어! 내일 복습에서 다시 만나자</span>';
+      } else {
+        qRequeue(item);
+        feed = '<span class="good">정답! 🎉 조금 뒤에 다른 문제로 한 번 더 확인할게</span>';
+      }
+      s.earned += pay;
     } else if(Q.mode==="review"){
       const ref = item.ref;
-      const ob = ref.box||1;
-      if(ob>=6){
-        ref.box = 7; ref.next = "";   /* 졸업: 다시 안 나옴 */
-        feed = '<span class="good">🎓 졸업! 이 단어는 완전히 외웠어! 이제 복습에 안 나와 🎉</span>';
-        confetti();
+      if(!item._req){
+        const ob = Math.min(ref.box||1, GRAD_BOX);
+        if(ob>=GRAD_BOX){
+          ref.box = 7; ref.next = "";   /* 졸업: 다시 안 나옴 */
+          feed = '<span class="good">🎓 졸업! <b>'+esc(item.w)+'</b> 완전히 외웠어! 이제 복습에 안 나와 🎉</span>';
+          if(first) pay += REWARD.GRAD;
+          confetti();
+        } else {
+          ref.box = ob+1;
+          ref.next = addDays(t, BOX_GAP[ref.box]);
+          feed = '<span class="good">정답! '+STAGE[ob]+' → '+STAGE[ref.box]+' 자랐어! 🎉 ('+(GRAD_BOX-ob)+'번 더 맞히면 🎓 졸업)</span>';
+        }
       } else {
-        ref.box = ob+1;
-        ref.next = addDays(t, BOX_GAP[ref.box]);
-        feed = '<span class="good">정답! '+STAGE[ob]+' → '+STAGE[ref.box]+' 자랐어! 🎉</span>';
+        feed = '<span class="good">이번엔 맞혔어! 👍 내일 또 확인해 보자</span>';
       }
-      addMoney(REWARD.REVIEW, el);
-      Q.earned += REWARD.REVIEW;
+      if(first) pay += REWARD.REVIEW;
     } else if(Q.mode==="boss"){
-      addMoney(REWARD.BOSS_WORD, el);
-      Q.earned += REWARD.BOSS_WORD;
+      if(first) pay = REWARD.BOSS_WORD;
     } else {
       const ref = item.ref;
       if(!item._req){ ref.miss = Math.max(0,(ref.miss||0)-1); }
-      addMoney(REWARD.DRILL_WORD, el);
-      Q.earned += REWARD.DRILL_WORD;
-      feed = '<span class="good">정답! 실수 카운트 -1! 💪</span>';
+      if(first) pay = REWARD.DRILL_WORD;
+      feed = '<span class="good">정답! '+(item._req?'':'실수 카운트 -1! ')+'💪</span>';
     }
-    save();
+    if(!first && Q.mode!=="daily") feed += '<div class="sub" style="font-size:12px;margin-top:4px">다시 맞힌 건 영머니가 없어. 처음에 한 번에 맞혀야 영머니!</div>';
+    if(!first && Q.mode==="daily" && item.hits===1) feed += '<div class="sub" style="font-size:12px;margin-top:4px">처음에 틀린 단어라 영머니는 없어. 그래도 외우는 게 진짜 이득!</div>';
+    if(pay>0){ addMoney(pay, el); Q.earned += pay; } else save();
     $("#qFeed").innerHTML = feed + qExpl(item);
   } else {
+    if(first) P[key] = 0;
     if(el) el.classList.add("bad");
     if(cb) cb.classList.add("ok");
     Sfx.bad();
+    Q.perfect = false;
     dstHit(0); logEv("q",{w:item.w, m:Q.mode, ok:0});
     if(Q.mode==="daily"){
       const s = curSession();
-      item.missed = true; s.perfect = false;
-      Q.queue.push(item);
-      $("#qFeed").innerHTML = '<span class="oops">앗! 정답은 <b>'+esc(Q.cur.opts[correct])+'</b> · 이따 다시 나와요</span>';
+      item.missed = true; item.hits = 0; s.perfect = false;   /* 틀리면 처음부터 두 번 다시 맞혀야 한다 */
+      qRequeue(item);
+      $("#qFeed").innerHTML = '<span class="oops">앗! 정답은 <b>'+esc(Q.cur.opts[correct])+'</b> · 조금 뒤에 다시 나와요</span>';
     } else if(Q.mode==="review"){
       const ref = item.ref;
-      const ob2 = Math.min(ref.box||1, 6);
-      ref.box = Math.max(1, ob2-1); ref.next = addDays(t,1); ref.miss = (ref.miss||0)+1;
-      $("#qFeed").innerHTML = '<span class="oops">정답은 <b>'+esc(Q.cur.opts[correct])+'</b> · '+STAGE[ob2]+' → '+STAGE[ref.box]+' 한 칸만 내려갔어. 내일 다시!</span>';
+      if(!item._req){
+        const ob2 = Math.min(ref.box||1, GRAD_BOX);
+        ref.box = Math.max(1, ob2-1); ref.next = addDays(t,1); ref.miss = (ref.miss||0)+1;
+        $("#qFeed").innerHTML = '<span class="oops">정답은 <b>'+esc(Q.cur.opts[correct])+'</b> · '+STAGE[ob2]+' → '+STAGE[ref.box]+' 한 칸 내려갔어. 조금 뒤에 다시 나와!</span>';
+      } else {
+        $("#qFeed").innerHTML = '<span class="oops">정답은 <b>'+esc(Q.cur.opts[correct])+'</b> · 조금 뒤에 다시!</span>';
+      }
+      item._req = true;
+      qRequeue(item);   /* 연속 재학습: 오늘 안에 한 번은 맞히고 끝낸다 */
     } else {
       const ref = item.ref;
-      ref.box = Math.max(1, Math.min(ref.box||1,6)-1); ref.next = addDays(t,1); ref.miss = (ref.miss||0)+1;
-      item._req = true; Q.perfect = false;
-      Q.queue.push(item);
+      if(!item._req){ ref.box = Math.max(1, Math.min(ref.box||1,GRAD_BOX)-1); ref.next = addDays(t,1); ref.miss = (ref.miss||0)+1; }
+      item._req = true;
+      qRequeue(item);
       $("#qFeed").innerHTML = '<span class="oops">정답은 <b>'+esc(Q.cur.opts[correct])+'</b> · 이따 다시!</span>';
     }
     save();
@@ -2238,17 +2394,20 @@ function finishDaily(){
   const idx = S.day.sessions.indexOf(s);
   if(s.quizDone){ go("home"); return; }
   s.quizDone = true;
+  /* 보너스는 「처음에 한 번에 맞힌 비율」이 PASS_RATE 이상일 때만 (찍어서 끝까지 가도 보너스 없음) */
+  const acc = sesAcc(s), pass = acc.rate >= PASS_RATE;
+  s.perfect = (acc.r === acc.n && acc.n>0);
   let bonus = s.perfect ? REWARD.PERFECT : 0;
   let streakBonus = 0;
   if(idx===0){
-    bonus += REWARD.DAILY_BONUS;
+    if(pass) bonus += REWARD.DAILY_BONUS;
     if(S.lastDone === addDays(t,-1)) S.streak++; else if(S.lastDone !== t) S.streak = 1;
     S.lastDone = t;
     if(S.streak > S.best) S.best = S.streak;
-    if(S.streak>0 && S.streak%7===0) streakBonus = REWARD.STREAK7;
+    if(pass && S.streak>0 && S.streak%7===0) streakBonus = REWARD.STREAK7;
   }
   const tot = bonus + streakBonus;
-  s.earned += tot; S.money += tot; S.earned += tot;
+  s.earned += tot; grant(tot);
   const D=dst(); D.w += s.words.length; D.earn += s.earned;
   logEv("session",{i:idx, n:s.words.length, earn:s.earned, pf:s.perfect?1:0});
   if(S.log.length && S.log[0].date===t){ S.log[0].n += s.words.length; S.log[0].earn += s.earned; }
@@ -2260,13 +2419,15 @@ function finishDaily(){
    '<div class="card center" style="padding:28px 20px"><div class="bigemo">🎉</div>'
    +'<h2 style="font-size:22px;margin-bottom:6px">'+(idx===0?"오늘 미션 완료!":"추가 학습 완료!")+'</h2>'
    +(s.perfect ? '<span class="lvbadge" style="background:#FFF4D6;color:#7A5600">💯 한 번에 올 클리어! +'+REWARD.PERFECT+'</span>' : '')
+   +'<p class="sub" style="margin-top:8px">한 번에 맞힌 단어 <b>'+acc.r+' / '+acc.n+'</b>'
+   +(idx===0 ? (pass ? ' · 오늘 미션 보너스 <b>+'+REWARD.DAILY_BONUS+'</b>' : '<br>70% 넘게 한 번에 맞히면 미션 보너스 <b>+'+REWARD.DAILY_BONUS+'</b>! 내일은 천천히 읽고 골라 보자 💪') : '')+'</p>'
    +'<div class="statrow" style="margin-top:14px">'
    +'<div class="statbox"><b>'+s.words.length+'</b><span>외운 단어</span></div>'
    +'<div class="statbox"><b>+'+comma(s.earned)+'</b><span>이번에 번 영머니</span></div>'
    +'<div class="statbox"><b>🔥'+S.streak+'</b><span>연속일</span></div></div>'
    +(streakBonus>0 ? '<p class="sub" style="margin-bottom:10px">🔥 '+S.streak+'일 연속 보너스 +'+comma(streakBonus)+'!</p>' : '')
    +'<div class="btnrow">'
-   +(more ? '<button class="btn" onclick="addExtra()">🔥 더 배우기 (+10단어)</button>' : '')
+   +(more && canExtra() ? '<button class="btn" onclick="addExtra()">🔥 더 배우기 (+10단어)</button>' : '')
    +'<button class="btn yellow" onclick="go(\'store\')">편의점 가기 🏪</button></div>'
    +(drillPool().length>=3 ? '<button class="btn ghost sm" style="margin-top:8px" onclick="startQuiz(\'drill\')">🎯 오답 집중 훈련 가기</button>' : '')
    +'<button class="btn ghost sm" style="margin-top:10px" onclick="go(\'home\')">홈으로</button></div>';
@@ -2275,11 +2436,16 @@ function finishDaily(){
 function finishReview(){
   const remaining = dueReviews().length;
   let bonusHtml = "";
+  const racc = dayAcc("r:");
   if(remaining===0){
     S.day.reviewCleared = true;
+    if(!S.day.reviewBonusGiven && racc.rate < PASS_RATE){
+      S.day.reviewBonusGiven = true;   /* 70% 못 넘으면 오늘 복습 보너스는 없다 */
+      bonusHtml = '<p class="sub" style="margin-bottom:10px">한 번에 맞힌 게 '+racc.r+' / '+racc.n+'개야. 70% 넘으면 복습 보너스 <b>+'+REWARD.REVIEW_ALL+'</b>! 내일 다시 도전!</p>';
+    }
     if(!S.day.reviewBonusGiven){
       S.day.reviewBonusGiven = true;
-      S.money += REWARD.REVIEW_ALL; S.earned += REWARD.REVIEW_ALL;
+      grant(REWARD.REVIEW_ALL);
       updateMoney(); confetti();
       dst().earn += REWARD.REVIEW_ALL;
       bonusHtml = '<p class="sub" style="margin-bottom:10px">🏅 복습 올 클리어 보너스 <b>+'+REWARD.REVIEW_ALL+'</b>!</p>';
@@ -2290,7 +2456,7 @@ function finishReview(){
   $("#scr-quiz").innerHTML =
    '<div class="card center" style="padding:28px 20px"><div class="bigemo">🧠</div>'
    +'<h2 style="font-size:22px;margin-bottom:6px">복습 끝!</h2>'
-   +'<p class="sub" style="margin-bottom:10px">맞힌 단어 <b>'+Q.right+'개</b> · 영머니 <b>+'+comma(Q.earned)+'원</b><br>틀린 단어는 내일 다시 나와요.</p>'
+   +'<p class="sub" style="margin-bottom:10px">한 번에 맞힌 단어 <b>'+racc.r+' / '+racc.n+'</b> · 영머니 <b>+'+comma(Q.earned)+'원</b><br>틀린 단어는 내일 다시 나와요.</p>'
    + bonusHtml
    +'<div class="btnrow"><button class="btn yellow" onclick="go(\'home\')">오늘의 새 단어 배우기 📚</button></div>'
    +'<button class="btn ghost sm" style="margin-top:10px" onclick="go(\'review\')">단어장 보기</button></div>';
@@ -2298,8 +2464,10 @@ function finishReview(){
 
 function finishBoss(){
   S.lastBoss = todayStr();
-  const bonus = REWARD.BOSS_CLEAR + (Q.perfect ? REWARD.BOSS_PERFECT : 0);
-  S.money += bonus; S.earned += bonus; updateMoney();
+  const bacc = dayAcc("b:"), bpass = bacc.rate >= PASS_RATE;
+  if(!bpass) Q.perfect = false;
+  const bonus = (bpass ? REWARD.BOSS_CLEAR : 0) + (bpass && Q.perfect && bacc.r===bacc.n ? REWARD.BOSS_PERFECT : 0);
+  grant(bonus);
   dst().earn += bonus + Q.earned; logEv("boss",{n:Q.total, earn:Q.earned+bonus, pf:Q.perfect?1:0});
   save();
   confetti(); Sfx.tada();
@@ -2307,19 +2475,24 @@ function finishBoss(){
    '<div class="card center" style="padding:28px 20px"><div class="bigemo">👾</div>'
    +'<h2 style="font-size:22px;margin-bottom:6px">주말 보스 클리어!</h2>'
    +(Q.perfect ? '<span class="lvbadge" style="background:#FFF4D6;color:#7A5600">💯 퍼펙트! +'+REWARD.BOSS_PERFECT+'</span>' : '')
-   +'<p class="sub" style="margin:12px 0 10px">이번 주 단어 <b>'+Q.total+'개</b> 종합 시험 통과!<br>보스 보너스 <b>+'+comma(bonus)+'</b> · 문제 획득 <b>+'+comma(Q.earned)+'</b></p>'
+   +'<p class="sub" style="margin:12px 0 10px">이번 주 단어 <b>'+Q.total+'개</b> 종합 시험 끝! 한 번에 맞힌 것 <b>'+bacc.r+' / '+bacc.n+'</b><br>'
+   +(bpass ? '보스 보너스 <b>+'+comma(bonus)+'</b>' : '70% 넘게 한 번에 맞혀야 보스 보너스가 나와. 다음 주에 다시!')+' · 문제 획득 <b>+'+comma(Q.earned)+'</b></p>'
    +'<div class="btnrow"><button class="btn yellow" onclick="go(\'store\')">편의점 가기 🏪</button>'
    +'<button class="btn ghost" onclick="go(\'home\')">홈으로</button></div></div>';
 }
 function finishDrill(){
-  S.money += REWARD.DRILL_CLEAR; S.earned += REWARD.DRILL_CLEAR; updateMoney();
-  dst().earn += Q.earned + REWARD.DRILL_CLEAR; logEv("drill",{n:Q.total, earn:Q.earned+REWARD.DRILL_CLEAR});
+  /* 훈련 완주 보너스는 하루 한 번 + 한 번에 맞힌 비율 70% 이상일 때만 (일부러 틀려서 훈련을 무한 반복하던 구멍) */
+  const dacc = dayAcc("d:");
+  const clear = (!S.day.drillPaid && dacc.rate >= PASS_RATE) ? REWARD.DRILL_CLEAR : 0;
+  S.day.drillPaid = true;
+  if(clear){ grant(clear); }
+  dst().earn += Q.earned + clear; logEv("drill",{n:Q.total, earn:Q.earned+clear});
   save();
   Sfx.tada();
   $("#scr-quiz").innerHTML =
    '<div class="card center" style="padding:28px 20px"><div class="bigemo">🎯</div>'
    +'<h2 style="font-size:22px;margin-bottom:6px">오답 훈련 완료!</h2>'
-   +'<p class="sub" style="margin:10px 0 10px">헷갈리던 단어 <b>'+Q.total+'개</b>를 다시 잡았어!<br>훈련 보너스 <b>+'+REWARD.DRILL_CLEAR+'</b> · 획득 <b>+'+comma(Q.earned)+'</b><br>맞힌 단어는 실수 카운트가 줄어 목록에서 빠져요.</p>'
+   +'<p class="sub" style="margin:10px 0 10px">헷갈리던 단어 <b>'+Q.total+'개</b>를 다시 잡았어!<br>'+(clear ? '훈련 보너스 <b>+'+clear+'</b> · ' : '')+'획득 <b>+'+comma(Q.earned)+'</b><br>맞힌 단어는 실수 카운트가 줄어 목록에서 빠져요.</p>'
    +'<div class="btnrow"><button class="btn" onclick="go(\'home\')">홈으로</button></div></div>';
 }
 
@@ -2684,7 +2857,7 @@ function arcEnd(){
   const d = arcToday();
   const room = Math.max(0, ARCADE_CAP - d.earn);
   const earn = Math.min(ARC.score * ARCADE_HIT, room);
-  if(earn>0){ S.money += earn; S.earned += earn; d.earn += earn; updateMoney(); }
+  if(earn>0){ grant(earn); d.earn += earn; updateMoney(); }
   if(!S.arcBest) S.arcBest = {};
   const isBest = ARC.score > (S.arcBest[ARC.game]||0);
   if(isBest) S.arcBest[ARC.game] = ARC.score;
@@ -2971,7 +3144,7 @@ function renderReview(){
      +'<button class="btn" onclick="startQuiz(\'review\')">복습 퀴즈 시작</button></div>';
   } else {
     top = '<div class="card center"><div style="font-size:34px">😎</div><div class="mtitle">오늘 복습은 끝!</div>'
-     +'<div class="mdesc">외운 단어는 1일 → 3일 → 7일 → 14일 → 30일 → 60일 뒤에<br>다시 나오고, 여섯 번 다 맞히면 <b>🎓 졸업</b>이야!</div></div>';
+     +'<div class="mdesc">외운 단어는 1일 → 3일 → 7일 → 14일 뒤에<br>다시 나오고, 네 번 다 맞히면 <b>🎓 졸업</b>이야! 다시 안 나와</div></div>';
   }
   let rows = "";
   if(learnedList.length===0){
@@ -2987,9 +3160,9 @@ function renderReview(){
         +'<span class="wko">'+esc(x.k)+'</span></div>';
     });
   }
-  const grown = learnedList.filter(x=>(S.learned[x.w].box||1)>=6).length;
+  const grown = learnedList.filter(x=>{ const b=S.learned[x.w].box||1; return b>=GRAD_BOX && b<7; }).length;
   const gradN = learnedList.filter(x=>(S.learned[x.w].box||1)>=7).length;
-  const legend = learnedList.length ? '<div class="card" style="padding:10px 14px;font-size:12.5px;color:var(--sub);line-height:1.7">복습 퀴즈를 맞힐 때마다 단어가 자라요! 🌱→🌿→🪴→🌲→🌳→👑→<b>🎓</b><br>틀리면 <b>한 칸만</b> 내려가요 · 👑 '+grown+'개 · <b>🎓 졸업 '+gradN+'개</b></div>' : '';
+  const legend = learnedList.length ? '<div class="card" style="padding:10px 14px;font-size:12.5px;color:var(--sub);line-height:1.7">복습 퀴즈를 한 번에 맞힐 때마다 단어가 자라요! 🌱→🌿→🪴→🌲→<b>🎓</b><br>틀리면 <b>한 칸만</b> 내려가요 · 🌲 졸업 직전 '+grown+'개 · <b>🎓 졸업 '+gradN+'개</b></div>' : '';
   $("#scr-review").innerHTML = top + legend
    +'<h2 class="sec">📖 내 단어장 <span class="lvbadge">'+learnedList.length+'개</span></h2>'
    +'<div class="card" style="padding:6px 14px">'+rows+'</div>';
@@ -3315,7 +3488,7 @@ function scPrDone(){
   let bonus = "";
   if(!d.pr[st.id]){
     d.pr[st.id] = 1;
-    S.money += REWARD.SPELL_PRACTICE; S.earned += REWARD.SPELL_PRACTICE; updateMoney();
+    grant(REWARD.SPELL_PRACTICE);
     bonus = '<p class="sub" style="margin:6px 0">오늘 첫 연습 완주 보너스 <b>+'+REWARD.SPELL_PRACTICE+'원</b>!</p>';
   }
   logEv("spellpr",{set:st.id, n:SC.list.length}); save(); Sfx.tada();
@@ -3360,16 +3533,20 @@ function scTestCheck(){
   SC.lock = true;
   const el=$("#spIn"); if(el) el.disabled = true;
   const nb = '<button class="btn" style="margin-top:10px" onclick="SC.i++;SC.lock=false;renderScTest()">다음 ▶</button>';
+  /* 영머니는 그날 그 단어를 「처음」 쓸 때 맞힌 경우만 (2026-12-23 — 틀려서 정답을 본 뒤 테스트를 다시 보면 30원, 그 뒤로도 매번 5원이 나오던 구멍) */
+  const d = spellDay(); if(!d.tr) d.tr = {};
+  const firstTry = !(w[0] in d.tr);
   if(spellNorm(typed)===spellNorm(w[0])){
     SC.right.push(wi); Sfx.ok();
-    const d = spellDay();
-    const first = !d.got[w[0]];
+    if(firstTry) d.tr[w[0]] = 1;
     d.got[w[0]] = 1;
-    const earn = first ? REWARD.SPELL : REWARD.SPELL_RE;
-    addMoney(earn, el);
+    const earn = firstTry ? REWARD.SPELL : 0;
+    if(earn) addMoney(earn, el);
     SC.earned += earn;
-    $("#scFeed").innerHTML = '<span class="good">⭕ 정답! +'+earn+'원'+(first?'':' (오늘 또 맞혀서 조금만!)')+'</span>'+spellDiff(w[0], typed)+nb;
+    $("#scFeed").innerHTML = '<span class="good">⭕ 정답!'+(earn?' +'+earn+'원':'')+'</span>'
+     +(earn?'':'<div class="sub" style="font-size:12px;margin-top:4px">오늘 이미 써 본 단어라 영머니는 없어. 내일 한 번에 맞히면 +'+REWARD.SPELL+'원!</div>')+spellDiff(w[0], typed)+nb;
   } else {
+    if(firstTry) d.tr[w[0]] = 0;
     SC.wrong.push(wi); Sfx.bad();
     $("#scFeed").innerHTML = '<span class="oops">❌ 아깝다! 정답은 이거야</span>'+spellDiff(w[0], typed)
      +'<p class="sub" style="font-size:13px">내가 쓴 것: '+esc(typed)+'</p>'+nb;
@@ -3381,11 +3558,17 @@ function scTestDone(){
   const total = SC.order.length, ok = SC.right.length;
   const perfect = (ok===total);
   let bonusHtml = "";
-  if(perfect){
+  /* 만점 보너스는 세트의 모든 단어를 그날 「처음 쓸 때」 맞힌 경우만 (정답 본 뒤 다시 봐서 만점 받는 구멍) */
+  const dTr = spellDay().tr || {};
+  const cleanPerfect = perfect && st.ws.every(w=>dTr[w[0]]===1);
+  if(perfect && !cleanPerfect){
+    bonusHtml = '<p class="sub" style="margin:6px 0">💯 만점! 만점 보너스는 처음 볼 때 다 맞혀야 나와. 내일 한 번에 도전!</p>';
+    confetti(); Sfx.tada();
+  } else if(perfect){
     const d = spellDay();
     if(!d.pf[st.id]){
       d.pf[st.id] = 1;
-      S.money += REWARD.SPELL_PERFECT; S.earned += REWARD.SPELL_PERFECT; updateMoney();
+      grant(REWARD.SPELL_PERFECT);
       SC.earned += REWARD.SPELL_PERFECT;
       bonusHtml = '<p class="sub" style="margin:6px 0">💯 만점 보너스 <b>+'+REWARD.SPELL_PERFECT+'원</b>!</p>';
     }
@@ -3479,7 +3662,7 @@ function scMatchDone(){
   let bonus = "";
   if(!d.mt[st.id]){
     d.mt[st.id] = 1;
-    S.money += REWARD.SPELL_MATCH; S.earned += REWARD.SPELL_MATCH; updateMoney();
+    grant(REWARD.SPELL_MATCH);
     bonus = '<p class="sub" style="margin:6px 0">오늘 첫 짝 맞추기 완주 보너스 <b>+'+REWARD.SPELL_MATCH+'원</b>!</p>';
   }
   logEv("spellmatch",{set:st.id, n:SC.rows.length, wrong:SC.wrong}); save();
@@ -3600,7 +3783,7 @@ function scLineGrade(){
     const d = spellDay(); if(!d.ln) d.ln = {};
     if(!d.ln[st.id]){
       d.ln[st.id] = 1;
-      S.money += REWARD.SPELL_MATCH; S.earned += REWARD.SPELL_MATCH; updateMoney();
+      grant(REWARD.SPELL_MATCH);
       SC.bonus = '<p class="sub" style="margin:8px 0 0">오늘 첫 선 긋기 완주 보너스 <b>+'+REWARD.SPELL_MATCH+'원</b>!</p>';
     }
     logEv("spellline",{set:st.id, n, good}); save();
@@ -3846,9 +4029,12 @@ function midMissAdd(w){ const m = midSt().miss; m[w] = (m[w]||0) + 1; }
    · 📇 카드 「알아!」·📋 단어장은 아이가 스스로 누르는 거라 문제당 돈은 없고 완주 보너스만.
    key = 활동+Day+문제 (f1:3 · m2:abandon · g3:5 · x:word). 🔀 섞어서 복습은 Day 문법과 같은 key 라 두 번 못 받는다.
    돈 계산(midEarn)은 그리기 전에, 동전 날리기(midPay)는 그린 뒤에 — 「+10원」 글씨와 동전이 같이 보이게. */
+/* 처음에 틀린 문제는 그날 다시 맞혀도 0원 — 활동을 나갔다 다시 들어와도 그대로 (2026-12-23 「답 보고 다시 시작」 구멍) */
+function midTried(key){ const d = midSt().day; if(!d.x) d.x = {}; if(!d.q[key]) d.x[key] = 1; }
 function midEarn(key){
-  const q = midSt().day.q;
+  const d = midSt().day, q = d.q;
   if(q[key]) return -1;              /* 오늘 이미 받음 */
+  if(d.x && d.x[key]) return 0;      /* 오늘 처음에 틀린 문제 */
   q[key] = 1;
   V.earned = (V.earned||0) + REWARD.MID_Q;
   return REWARD.MID_Q;
@@ -3871,7 +4057,7 @@ function midFinish(key){
   let bonus = (V && V.earned) ? '<p class="sub" style="margin:6px 0">문제 맞혀서 번 영머니 <b>+'+V.earned+'원</b> 💰</p>' : "";
   if(!st.day.got[key]){
     st.day.got[key] = 1;
-    S.money += REWARD.MID; S.earned += REWARD.MID; updateMoney();
+    grant(REWARD.MID);
     bonus += '<p class="sub" style="margin:6px 0">오늘 첫 완주 보너스 <b>+'+REWARD.MID+'원</b>!</p>';
   }
   logEv("mid",{k:key}); save();
@@ -4062,7 +4248,7 @@ function midMatchDrop(i){
     midPay(gain, $("#mrow"+i));
     if(Object.keys(V.done).length >= V.rows.length) setTimeout(midMatchDone, 500);
   } else {
-    V.wrong++; Sfx.bad(); midMissAdd(V.pick); V.bad[V.pick] = 1;
+    V.wrong++; Sfx.bad(); midMissAdd(V.pick); V.bad[V.pick] = 1; midTried("m"+(MIDD+1)+":"+V.pick);
     const row = $("#mrow"+i);
     if(row){ row.classList.remove("bad"); void row.offsetWidth; row.classList.add("bad"); }
     if(f) f.innerHTML = '<span class="oops"><b>'+esc(V.pick)+'</b>는 여기가 아니야. 다시 찾아보자!</span>';
@@ -4127,7 +4313,7 @@ function midFillAns(i){
   const qi = V.q[0], it = MID[MIDD].fill[qi];
   V.ans = i;
   if(V.opts[i]===it[1]){ Sfx.ok(); if(!V.tried[qi]){ V.first++; V.gain = midEarn("f"+(MIDD+1)+":"+qi); } else V.gain = 0; }
-  else { Sfx.bad(); V.tried[qi] = 1; midMissAdd(it[1]); }
+  else { Sfx.bad(); V.tried[qi] = 1; midMissAdd(it[1]); midTried("f"+(MIDD+1)+":"+qi); }
   renderMidFill(); midPay(V.gain);
 }
 function midFillNext(){
@@ -4185,7 +4371,7 @@ function midMissAns(i){
   const w = V.q[0], m = midSt().miss;
   V.ans = i;
   if(V.opts[i]===w[0]){ Sfx.ok(); speak(w[0]); delete m[w[0]]; V.gain = V.tried[w[0]] ? 0 : midEarn("x:"+w[0]); }
-  else { Sfx.bad(); m[w[0]] = (m[w[0]]||0) + 1; V.tried[w[0]] = 1; }
+  else { Sfx.bad(); m[w[0]] = (m[w[0]]||0) + 1; V.tried[w[0]] = 1; midTried("x:"+w[0]); }
   save(); renderMidMiss(); midPay(V.gain);
 }
 function midMissNext(){
@@ -4276,7 +4462,9 @@ function midTestStart(retry){
     retry = 0;
   }
   if(!refs.length){ midTest(); return; }
-  MIDT = {mode:"test", q: shuffle(refs), i:0, retry: !!retry, earned:0, done:false};
+  let seq = 0;
+  if(!retry){ const dd = midSt().day; dd.ts = (dd.ts||0) + 1; seq = dd.ts; save(); }
+  MIDT = {mode:"test", q: shuffle(refs), i:0, retry: !!retry, earned:0, done:false, seq, date:todayStr()};
   V = MIDT; midTestOpts(MIDT.q[0]); renderMidTest(); show("mid");
 }
 function midTestOpts(q){
@@ -4320,7 +4508,7 @@ function midTestAns(i){
   const w = MID[q.d].ws[q.k];
   q.ans = i; q.ok = (q.opts[i]===w[0]);
   if(q.ok){ Sfx.ok(); q.gain = T.retry ? 0 : midEarn(q.t==="fill" ? "f"+(q.d+1)+":"+q.fi : "m"+(q.d+1)+":"+w[0]); }
-  else { Sfx.bad(); midMissAdd(w[0]); }
+  else { Sfx.bad(); midMissAdd(w[0]); midTried(q.t==="fill" ? "f"+(q.d+1)+":"+q.fi : "m"+(q.d+1)+":"+w[0]); }
   save(); renderMidTest(); midPay(q.gain);
 }
 function midTestNext(){
@@ -4345,14 +4533,18 @@ function midTestDone(){
          +'<p class="sub" style="font-size:13px;margin:4px 0">'+days+'</p>';
     b = midFinish("test");
     /* 🎁 점수 보너스 — 오늘 이미 받은 만큼은 빼고 */
+    /* 점수 보너스는 그날 「처음 시작한」 시험만 (2026-12-23 — 답을 본 뒤 다시 보면 점수가 오르던 구멍) */
+    const firstTest = (T.seq===1 && T.date===todayStr());
     const tier = midTestTier(right, n), paid = st.day.tb || 0;
-    if(tier.won > paid){
+    if(!firstTest){
+      if(tier.won > 0) b += '<p class="sub" style="margin:6px 0">🎁 점수 보너스는 그날 <b>첫 번째 시험</b>에서만 나와. 내일 첫 시험에서 도전!</p>';
+    } else if(tier.won > paid){
       tbPay = tier.won - paid; st.day.tb = tier.won;
       b += '<div class="midbonus">🎁 점수 보너스 <b>+'+comma(tbPay)+'원</b>!'+(paid ? '<div style="font-size:13px">오늘 받은 '+comma(paid)+'원에 더해서</div>' : '')+'</div>';
     } else if(tier.won > 0){
       b += '<p class="sub" style="margin:6px 0">🎁 점수 보너스는 오늘 벌써 받았어 ('+comma(paid)+'원). 더 높은 점수면 차이만큼 더 줄게!</p>';
     }
-    if(tier.next) b += '<p class="sub" style="margin:6px 0">🎯 <b>'+tier.next.need+'개</b> 더 맞히면 점수 보너스 <b>'+comma(tier.next.won)+'원</b>!</p>';
+    if(tier.next && firstTest) b += '<p class="sub" style="margin:6px 0">🎯 <b>'+tier.next.need+'개</b> 더 맞혔으면 점수 보너스 <b>'+comma(tier.next.won)+'원</b>이었어!</p>';
     logEv("mid",{k:"testscore", r:right, n:n, tb:tbPay});
   } else save();
   const emo = right===n ? "💯" : right/n >= 0.9 ? "🏆" : right/n >= 0.7 ? "👍" : "💪";
@@ -4516,10 +4708,12 @@ function beeRangeName(r){
   if(r==="miss") return "헷갈린 단어";
   const s = (Number(r)-1)*BEE_SET; return "Set "+r+" ("+(s+1)+"~"+Math.min(s+BEE_SET, BEE.length)+"번)";
 }
+function beeTried(word){ const d = beeSt().day; if(!d.x) d.x = {}; if(!d.q[word]) d.x[word] = 1; }
 function beeEarn(word, noPay){
   if(noPay) return 0;
-  const q = beeSt().day.q;
+  const d = beeSt().day, q = d.q;
   if(q[word]) return -1;
+  if(d.x && d.x[word]) return 0;   /* 오늘 처음에 틀린 단어 — 나갔다 들어와도 0원 */
   q[word] = 1;
   return REWARD.BEE_Q;
 }
@@ -4536,7 +4730,7 @@ function beeFinish(key){
   let b = "";
   if(!st.day.got[key]){
     st.day.got[key] = 1;
-    S.money += REWARD.BEE; S.earned += REWARD.BEE; updateMoney();
+    grant(REWARD.BEE);
     b = '<p class="sub" style="margin:6px 0">오늘 첫 완주 보너스 <b>+'+REWARD.BEE+'원</b>!</p>';
   }
   logEv("bee",{k:key}); save();
@@ -4666,7 +4860,7 @@ function beeTypeCheck(){
     if(!q.re){ T.first++; T.gain = beeEarn(w); if(T.gain>0) T.earned += T.gain; } else T.gain = 0;
     if(!T.wrong[w]){ const m = beeSt().miss; if(m[w] && !q.re) delete m[w]; }
   } else {
-    Sfx.bad(); T.wrong[w] = 1; beeSt().miss[w] = (beeSt().miss[w]||0) + 1;
+    Sfx.bad(); T.wrong[w] = 1; beeSt().miss[w] = (beeSt().miss[w]||0) + 1; beeTried(w);
     if(!q.re) T.q.splice(Math.min(T.k+4, T.q.length), 0, {i:q.i, re:true});   /* 틀린 건 3문제 뒤 한 번 더 */
   }
   save(); renderBeeType();
@@ -4778,7 +4972,9 @@ function beeConStart(retry){
   if(retry && BEET) list = BEET.q.filter(q=>!q.ok).map(q=>q.i);
   else { list = beeRange(BR); retry = 0; }
   if(!list.length){ beeCon(); return; }
-  BEET = {mode:"con", r:BR, q:shuffle(list).map(i=>({i})), k:0, retry:!!retry, earned:0, done:false, type:!beeCanMic(), streak:0, top:0};
+  let seq = 0;
+  if(!retry && BR==="all"){ const dd = beeSt().day; dd.ts = (dd.ts||0) + 1; seq = dd.ts; save(); }
+  BEET = {mode:"con", r:BR, q:shuffle(list).map(i=>({i})), k:0, retry:!!retry, earned:0, done:false, type:!beeCanMic(), streak:0, top:0, seq, date:todayStr()};
   BV = BEET; beeConShow();
 }
 function beeConShow(){ renderBeeCon(); show("bee"); window.scrollTo(0,0); const q = BEET.q[BEET.k]; if(q && q.ok == null && !q.heard) speak(beeWord(q.i)); }
@@ -4916,7 +5112,7 @@ function beeConJudge(q, said){
     Sfx.ok(); T.streak++; T.top = Math.max(T.top, T.streak);
     q.gain = beeEarn(w, T.retry); if(q.gain>0) T.earned += q.gain;
     if(!T.retry){ const m = beeSt().miss; if(m[w]) delete m[w]; }
-  } else { Sfx.bad(); T.streak = 0; beeSt().miss[w] = (beeSt().miss[w]||0) + 1; }
+  } else { Sfx.bad(); T.streak = 0; beeSt().miss[w] = (beeSt().miss[w]||0) + 1; beeTried(w); }
   save(); renderBeeCon();
   if(q.gain>0) addMoney(q.gain, $("#scr-bee .qbox"));
 }
@@ -4938,7 +5134,9 @@ function beeConDone(){
          +(T.top>1 ? ' · 최고 🔥 <b>'+T.top+'연속</b>' : '')+'<br>'+(isBest && had ? '🎉 최고 기록!' : '최고 기록 '+st.best[T.r]+' / '+n)+'</p>';
     if(T.earned) b += '<p class="sub" style="margin:6px 0">맞혀서 번 영머니 <b>+'+T.earned+'원</b> 💰</p>';
     b += beeFinish("c:"+T.r);
-    if(T.r==="all"){
+    if(T.r==="all" && !(T.seq===1 && T.date===todayStr())){
+      if(midTestTier(right, n).won > 0) b += '<p class="sub" style="margin:6px 0">🎁 점수 보너스는 그날 <b>첫 번째 전체 대회</b>에서만 나와. 내일 첫 대회에서 도전!</p>';
+    } else if(T.r==="all"){
       const tier = midTestTier(right, n), paid = st.day.tb || 0;
       if(tier.won > paid){
         tbPay = tier.won - paid; st.day.tb = tier.won;
@@ -4950,7 +5148,7 @@ function beeConDone(){
     }
     logEv("bee",{k:"conscore", r:T.r, ok:right, n:n, tb:tbPay});
   }
-  if(tbPay > 0){ S.money += tbPay; S.earned += tbPay; updateMoney(); }
+  if(tbPay > 0){ grant(tbPay); }
   save();
   const emo = right===n ? "💯" : right/n >= 0.9 ? "🏆" : right/n >= 0.7 ? "👍" : "💪";
   let rows = "";
@@ -5089,7 +5287,7 @@ function midGramAns(a){
   const g = V.q[0];
   V.ans = a;
   if(midGramRight(g, a)){ Sfx.ok(); if(!V.tried.has(g)){ V.first++; V.gain = midEarn(MID_GID.get(g)); } else V.gain = 0; }
-  else { Sfx.bad(); V.tried.add(g); }
+  else { Sfx.bad(); V.tried.add(g); midTried(MID_GID.get(g)); }
   renderMidGram(); midPay(V.gain, $("#scr-mid .opt.ok") || $("#scr-mid .cutline"));
 }
 function midGramNext(){
@@ -5598,6 +5796,7 @@ async function bootUser(){
   if(!Array.isArray(S.school)) S.school = seedSchool();   /* 학교 스펠링 기본 세트 */
   topUpSchool();   /* 새 기본 세트가 늘면, 이미 쓰던 계정에도 한 번만 얹는다 */
   buildIndex();
+  migrateSRS();
   if(storageMode==="none") $("#saveWarn").style.display="block";
   updateMoney(); updateSyncDot(); startTimeTracker();
   if(SESSION) flushServer();
