@@ -587,7 +587,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026122303;
+const APP_VER = 2026122304;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -829,6 +829,45 @@ function gateBtn(sel, opt){
     }
   };
   GATE = setInterval(tick, 200); tick();
+}
+/* ── 막 누르기 문지기 (2026-12-23 대표 지시 「버튼들 막 눌러서 다음으로 넘어가는 것 없게」) ──
+   화면에 새로 생긴 단추에 태어난 시각을 적고, 너무 빨리 누르면 클릭 자체를 막는다(인라인 onclick 보다 먼저 잡는다).
+   · 「다음 ▶ / 끝! ▶ / 점수 보기 ▶ / 뜻 보기 / 알아!」: 생긴 뒤 TAP_NEXT_MS(1.2초) 안에는 안 눌림 — 해설·뜻을 볼 시간
+   · 학교 스펠링·중간고사·Bee 의 보기(.opt): ANS_MIN_MS(0.8초) 안에는 안 눌림 — 문제를 읽을 시간
+   페파피그 화면은 따로 맡는 곳이 있어 여기서 빼 둔다. 되돌리지 말 것. */
+const TAP_NEXT_MS = 1200;
+const TAP_NEXT_RE = /^\s*(다음 ?▶|끝! ?▶|점수 보기|다음 문제|뜻 보기|✅ 알아)/;
+(function(){
+  const stamp = function(root){
+    if(!root || root.nodeType !== 1) return;
+    const t = Date.now();
+    if(root.tagName === "BUTTON") root._born = t;
+    root.querySelectorAll && root.querySelectorAll("button").forEach(function(b){ b._born = t; });
+  };
+  try{
+    new MutationObserver(function(ms){ ms.forEach(function(m){ m.addedNodes.forEach(stamp); }); })
+      .observe(document.documentElement, {childList:true, subtree:true});
+  }catch(e){}
+  document.addEventListener("click", function(ev){
+    const b = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+    if(!b || !b._born || b.closest("#scr-peppa")) return;
+    const age = Date.now() - b._born, txt = b.textContent || "";
+    let block = false;
+    if(TAP_NEXT_RE.test(txt) && age < TAP_NEXT_MS) block = true;
+    else if(b.classList.contains("opt") && b.closest("#scr-mid,#scr-bee,#scr-school") && age < ANS_MIN_MS) block = true;
+    if(!block) return;
+    ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+    b.style.transform = "scale(.96)"; setTimeout(function(){ b.style.transform = ""; }, 150);
+    tapToast("👀 잠깐! 읽고 눌러 줘");
+  }, true);
+})();
+let TAPT = null;
+function tapToast(msg){
+  let el = document.getElementById("tapToast");
+  if(!el){ el = document.createElement("div"); el.id = "tapToast"; document.body.appendChild(el);
+    el.setAttribute("style","position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:70;background:#3A3658;color:#fff;border-radius:999px;padding:8px 16px;font-size:14px;pointer-events:none"); }
+  el.textContent = msg; el.style.display = "block";
+  clearTimeout(TAPT); TAPT = setTimeout(function(){ el.style.display = "none"; }, 1100);
 }
 function speak(text, rate){
   sndBegin(text);
