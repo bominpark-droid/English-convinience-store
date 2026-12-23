@@ -255,6 +255,9 @@ h2.sec{font-size:20px;margin:6px 2px 12px;display:flex;align-items:center;gap:8p
 #ppBox.ppbig .ppctl{width:min(100vw, calc((100vh - 64px) * 16 / 9));margin-top:6px !important;padding:0 6px}
 #ppBox.ppbig .ppctl .btn.ghost{background:#333;color:#fff;border-color:#555}
 #ppBox.ppbig #ppTime{color:#ccc}
+.ppctl{flex-wrap:nowrap !important;gap:6px}
+.ppctl .btn{white-space:nowrap;width:auto !important;flex:1 1 0;min-width:0;padding-left:6px !important;padding-right:6px !important;font-size:14px !important}
+.ppctl #ppTime{white-space:nowrap;flex:0 0 auto}
 .pprot{display:none}
 @media (orientation:portrait){ #ppBox.ppbig .pprot{display:block;color:#bbb;font-size:13px;margin-top:10px} }
 .pps{position:absolute;pointer-events:auto;background:transparent;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer}
@@ -595,7 +598,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026122305;
+const APP_VER = 2026122306;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -6320,7 +6323,7 @@ function renderPpWatch(){
     +'<div class="btnrow ppctl" style="margin-top:8px;align-items:center">'
     +'<button class="btn ghost sm" id="ppPlayBtn" onclick="ppToggle()">▶ 재생</button>'
     +'<button class="btn ghost sm" onclick="ppBack10()">⏪ 10초</button>'
-    +'<button class="btn ghost sm" onclick="ppRestart()">⏮ 처음부터</button>'
+    +'<button class="btn ghost sm" onclick="ppRestart()">⏮ 처음</button>'
     +'<button class="btn ghost sm" id="ppBigBtn" onclick="ppBig(!PPV.big)">⛶ 크게</button>'
     +'<span id="ppTime" class="sub" style="font-size:13px;margin-left:auto">0:00</span></div>'
     +'<div class="pprot">📱 휴대폰을 옆으로 돌리면 더 크게 보여!</div></div>'
