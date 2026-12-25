@@ -598,7 +598,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026122503;
+const APP_VER = 2026122504;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -886,6 +886,10 @@ function tapToast(msg){
 }
 function speak(text, rate){
   sndBegin(text);
+  if(speakPack(text, rate)) return;   /* 🎧 고음질 발음 팩 먼저 (아래 speakPack) */
+  speakOld(text, rate);
+}
+function speakOld(text, rate){
   if(SESSION && SESSION.tts && S && S.ttsHQ!==false){ speakServer(text, rate); return; }
   speakLocal(text, rate);
 }
@@ -979,8 +983,9 @@ function ttsFetch(text){
   return p;
 }
 function ttsPrefetch(list){
+  vpWarm(list);   /* 고음질 발음 팩 소리를 미리 기기에 받아 둔다 */
   if(!ttsOn()) return;
-  const q = (list||[]).filter((t,i,a)=>t && a.indexOf(t)===i && !TTSCACHE.has(t));
+  const q = (list||[]).filter((t,i,a)=>t && a.indexOf(t)===i && !TTSCACHE.has(t) && !vpId(t));
   let k = 0;
   const run = function(){ if(k>=q.length) return; const t = q[k++]; ttsFetch(t).catch(()=>{}).then(run); };
   for(let i=0;i<3;i++) run();
@@ -1008,6 +1013,113 @@ async function speakServer(text, rate){
     if(pr && pr.then) pr.then(function(){ TTS_LAST_START = Date.now(); }, function(e){ if(my===ttsSeq){ sndLog("서버 음성 재생 막힘 "+((e&&e.name)||"")+" → 기기 음성"); speakLocal(text, rate); } });
   }catch(e){ sndLog("서버 음성 재생 실패 → 기기 음성"); speakLocal(text, rate); }
 }
+
+/* ═══════════ 🎧 고음질 발음 팩 (2026-12-25 대표 「전체 앱에서 발음이 안 좋게 들려, 목소리가 안 나올 때도 있어, 좋은 버전으로 다운 받게 해 줘」) ═══════════
+   앱이 읽어 주는 고정 영어(단어·예문·말하기 문장·학교 세트·중간고사·Bee 단어와 뜻)를 무료 오픈소스 음성 Kokoro(af_heart)로
+   미리 만들어 audio/v/<글 해시>.mp3 로 올려 두었다. 목록은 audio/v/index.json. 돈 드는 API 아님.
+   · speak() 가 맨 먼저 이 팩을 본다. 팩에 없는 글(부모가 새로 넣은 단어 등)·재생 실패는 예전 길(서버 음성 → 기기 음성)로.
+   · 한 번 들은 소리는 기기 저장소 'ecvs-vp' 에 받아 둔다(sw.js 가 지우지 않게 예외). 설정의 [📥 전부 내려받기]는 전부 한꺼번에.
+     저장된 짧은 소리는 blob 으로 바로 틀고(빠름·오프라인 OK), 없으면 주소로 튼다.
+   · 아이폰은 사람이 누르지 않은 채 새 Audio 를 틀면 막는다 → 재생기 하나(VPA)를 첫 터치 때 무음으로 깨워 두고 계속 다시 쓴다.
+   · 글을 바꾸거나 새 세트를 넣으면 소리를 다시 만들 것: 프로젝트 파일 audio/vp-tools/만드는법.md
+   되돌리지 말 것. */
+const VP_DIR = "audio/v/", VP_STORE = "ecvs-vp";
+const VP_SILENT = "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAAAA//OEwAAAAAAAAAAAAEluZm8AAAAPAAAABwAAA2AAVVVVVVVVVVVVVVVVVVVxcXFxcXFxcXFxcXFxcY6Ojo6Ojo6Ojo6Ojo6Oqqqqqqqqqqqqqqqqqqqqx8fHx8fHx8fHx8fHx8fj4+Pj4+Pj4+Pj4+Pj4///////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQEIAAAAAAAAANgmVBi7QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//NExAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExFMAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKYAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";
+let VP = null, VPN = 0, VPA = null, VPA_OK = false, VPURL = null;
+function vpNorm(t){ return String(t==null?"":t).replace(/\s+/g," ").trim(); }
+function vpHash(t){ let x = 0x811c9dc5; for(let i=0;i<t.length;i++){ x ^= t.charCodeAt(i); x = Math.imul(x, 0x01000193) >>> 0; } return ("0000000"+x.toString(16)).slice(-8); }
+function vpUrl(h){ return location.href.split(/[?#]/)[0].replace(/[^\/]*$/,"") + VP_DIR + h + ".mp3"; }
+function vpOn(){ return !!(VP && (!S || S.vpOn !== false)); }
+function vpId(text){ if(!vpOn()) return null; const h = vpHash(vpNorm(text)); return VP.has(h) ? h : null; }
+async function vpLoad(){
+  const u = location.href.split(/[?#]/)[0].replace(/[^\/]*$/,"") + VP_DIR + "index.json";
+  let j = null;
+  try{
+    const r = await fetch(u, {cache:"no-cache"});
+    if(r.ok){ const t = await r.text(); j = JSON.parse(t); try{ const c = await caches.open(VP_STORE); c.put(u, new Response(t)); }catch(e){} }
+  }catch(e){}
+  if(!j){ try{ const c = await caches.open(VP_STORE); const r = await c.match(u); if(r) j = JSON.parse(await r.text()); }catch(e){} }
+  if(j && j.h){ VP = new Set(j.h); VPN = j.h.length; }
+}
+vpLoad();
+function vpEl(){
+  if(!VPA){ try{ VPA = new Audio(); VPA.preload = "auto"; VPA.setAttribute("playsinline",""); }catch(e){ VPA = null; } }
+  return VPA;
+}
+/* 첫 터치 때(unlockAudio) 무음을 한 번 틀어 재생기를 깨운다 — 그 뒤엔 누르지 않아도 틀 수 있다 */
+function vpPrime(){
+  if(VPA_OK) return; const a = vpEl(); if(!a) return;
+  try{ a.src = VP_SILENT; const p = a.play(); if(p && p.then) p.then(function(){ VPA_OK = true; }, function(){}); else VPA_OK = true; }catch(e){}
+}
+async function vpCached(h){
+  try{ if(!window.caches) return null; const c = await caches.open(VP_STORE); const r = await c.match(vpUrl(h)); return r ? await r.blob() : null; }catch(e){ return null; }
+}
+function vpKeep(h){
+  try{ if(!window.caches) return Promise.resolve(false);
+    return caches.open(VP_STORE).then(function(c){
+      return c.match(vpUrl(h)).then(function(hit){
+        if(hit) return true;
+        return fetch(vpUrl(h)).then(function(r){ if(r.ok){ return c.put(vpUrl(h), r).then(function(){ return true; }); } return false; });
+      });
+    }).catch(function(){ return false; });
+  }catch(e){ return Promise.resolve(false); }
+}
+function vpWarm(list){
+  if(!vpOn()) return;
+  const q = (list||[]).map(vpId).filter(function(h,i,a){ return h && a.indexOf(h)===i; });
+  let k = 0; const run = function(){ if(k>=q.length) return; vpKeep(q[k++]).then(run); };
+  for(let i=0;i<3;i++) run();
+}
+/* 팩으로 읽기. 팩에 없으면 false (→ speak 가 예전 길로) */
+function speakPack(text, rate){
+  const h = vpId(text); if(!h) return false;
+  stopAudio();
+  const my = ttsSeq, sid = SND.id;
+  const a = vpEl(); if(!a) return false;
+  const fallback = function(why){ if(my !== ttsSeq) return; sndLog("고음질 발음 "+why+" → 예전 음성"); speakOld(text, rate); };
+  (async function(){
+    const blob = await vpCached(h);
+    if(my !== ttsSeq) return;
+    if(!blob && navigator.onLine === false){ fallback("저장 안 됨(오프라인)"); return; }
+    try{
+      if(VPURL){ try{ URL.revokeObjectURL(VPURL); }catch(e){} VPURL = null; }
+      if(blob){ VPURL = URL.createObjectURL(blob); a.src = VPURL; } else { a.src = vpUrl(h); }
+      a.playbackRate = Math.max(0.5, Math.min(1.5, (rate || (S && S.rate) || 0.85) / 0.85));
+      try{ a.preservesPitch = true; a.webkitPreservesPitch = true; }catch(e){}
+      a.onplaying = function(){ if(my===ttsSeq){ TTS_LAST_START = Date.now(); sndPlay(sid); } };
+      a.onended = function(){ if(my===ttsSeq) sndDone(sid); };
+      a.onerror = function(){ fallback("파일 오류"); };
+      CURA = a;
+      const pr = a.play();
+      if(pr && pr.then) pr.then(function(){ VPA_OK = true; if(!blob) vpKeep(h); }, function(e){ fallback("재생 막힘 "+((e&&e.name)||"")); });
+    }catch(e){ fallback("재생 실패"); }
+  })();
+  return true;
+}
+/* 설정의 [📥 전부 내려받기] */
+let VPDL = null;
+async function vpCount(){
+  if(!VP || !window.caches) return 0;
+  try{ const c = await caches.open(VP_STORE); const ks = await c.keys(); let n = 0; ks.forEach(function(r){ if(/\/audio\/v\/[0-9a-f]{8}\.mp3$/.test(r.url) && VP.has(r.url.slice(-12,-4))) n++; }); return n; }catch(e){ return 0; }
+}
+async function vpShowCount(){
+  const el = document.getElementById("vpMsg"); if(!el) return;
+  if(!VP){ el.textContent = "목록을 아직 못 받았어요 (인터넷 확인)"; return; }
+  const n = await vpCount();
+  el.textContent = (VPDL ? "받는 중… " : "") + "이 기기에 저장: " + comma(n) + " / " + comma(VPN) + "개" + (n>=VPN ? " ✅ 인터넷 없이도 OK" : "");
+}
+async function vpDownloadAll(){
+  if(VPDL) return;
+  if(!VP){ await vpLoad(); if(!VP){ vpShowCount(); return; } }
+  const all = Array.from(VP); let k = 0, bad = 0;
+  VPDL = true; vpShowCount();
+  const run = async function(){ while(k < all.length){ const h = all[k++]; const ok = await vpKeep(h); if(!ok) bad++; if(k % 40 === 0) vpShowCount(); } };
+  await Promise.all([run(), run(), run(), run()]);
+  VPDL = null; await vpShowCount();
+  const el = document.getElementById("vpMsg"); if(el && bad) el.textContent += " · 못 받은 것 " + bad + "개(다시 누르면 이어서 받아요)";
+  sndLog("고음질 발음 내려받기 끝 (실패 "+bad+")");
+}
+function toggleVP(){ S.vpOn = (S.vpOn === false); save(); openSettings(); speak("Hello! Nice to meet you. I am your English voice."); }
 
 /* ═══════════ 말하기 인식 (마이크 안 되면 자가 체크로 자동 전환) ═══════════ */
 const SRCls = window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -1562,7 +1674,7 @@ let S = null;
 function defaultState(){ return {
   v:2, name:"", level:2, placed:false,
   money:0, earned:0, streak:0, best:0, lastDone:null,
-  rate:0.85, mute:false, voiceName:"", lastBoss:null, ttsHQ:true, dstats:{}, revCap:20, lastClaw:"",
+  rate:0.85, mute:false, voiceName:"", lastBoss:null, ttsHQ:true, vpOn:true, dstats:{}, revCap:20, lastClaw:"",
   savedAt:0,    /* 마지막으로 저장한 시각 — 서버와 기기 중 어느 쪽이 최신인지 가린다 */
   arcDay:null,  /* 오락실 하루 기록 */
   arcBest:null, /* 오락실 최고 점수 */
@@ -6907,7 +7019,11 @@ function openSettings(){
    +'<input type="text" id="setNm" maxlength="10" value="'+esc(S.name)+'">'
    +'<button class="minibtn" onclick="setName()">저장</button></div></div>'
    +(isParent() ? '<div class="setrow"><span>레벨 (왕초보~G4)</span><div class="mini">'+lvBtns+'</div></div>' : '<div class="setrow"><span>지금 레벨</span><span class="sub" style="font-size:12px">Lv.'+S.level+' · '+LV_NAME[S.level]+'</span></div>')
-   +'<div class="setrow"><span>발음 음성</span><div style="display:flex;gap:6px;flex:1;max-width:230px;align-items:center">'
+   +'<div class="setrow"><span>🎧 고음질 발음</span><div class="mini">'
+   +'<button class="minibtn '+(S.vpOn!==false?"on":"")+'" onclick="toggleVP()">'+(S.vpOn!==false?"켜짐":"꺼짐")+'</button>'
+   +'<button class="minibtn" onclick="vpDownloadAll()">📥 전부 내려받기</button></div></div>'
+   +'<div class="sub" id="vpMsg" style="font-size:12px;text-align:right"></div>'
+   +'<div class="setrow"><span>발음 음성 (팩에 없는 말)</span><div style="display:flex;gap:6px;flex:1;max-width:230px;align-items:center">'
    +'<select id="voiceSel" onchange="setVoice()" style="flex:1;font-family:inherit;font-size:13px;padding:8px;border-radius:10px;border:2px solid var(--line)">'+vopts+'</select>'
    +'<button class="minibtn" onclick="speak(\'Hello! Nice to meet you. I am your English voice.\')">▶</button></div></div>'
    +'<div class="setrow"><span></span><button class="minibtn" onclick="refreshVoices()">🔄 방금 설치한 음성이 안 보이면 (목록 새로고침)</button></div>'
@@ -6938,6 +7054,7 @@ function openSettings(){
    +'<span class="sub" style="font-size:12px">'+verTxt(APP_VER)+'</span><button class="minibtn" onclick="checkNewVer(1)">🔄 새 버전 확인</button></div></div>'
    +'<div class="sub" id="verMsg" style="font-size:12px;text-align:right"></div>'
    +(isParent() ? '<div style="margin-top:16px"><button class="btn red sm" onclick="askReset()">데이터 전체 초기화</button></div>' : ''));
+  setTimeout(vpShowCount, 30);
 }
 function setVoice(){
   const v = $("#voiceSel").value;
@@ -6953,6 +7070,7 @@ function soundCheck(){
   L.push((vs.length?"✅":"❌")+" 설치된 영어 음성 — "+vs.length+"개");
   const pv = pickVoice();
   L.push((pv?"✅":"⚠️")+" 지금 쓰는 음성 — "+(pv?esc(pv.name):"기본 음성"));
+  L.push(vpOn() ? "🎧 고음질 발음 팩을 쓰는 중 ("+comma(VPN)+"개, 팩에 없는 말만 아래 음성)" : (VP ? "⚠️ 고음질 발음이 꺼져 있음 (설정에서 켜기)" : "⚠️ 고음질 발음 목록을 아직 못 받음"));
   L.push((SESSION && SESSION.tts && S.ttsHQ!==false) ? "☁️ 서버 원어민 음성을 쓰는 중" : "📱 기기 음성을 쓰는 중");
   let ctx = "없음"; try{ const c = ac(); ctx = c ? c.state : "없음"; }catch(e){}
   L.push((ctx==="running"?"✅":"⚠️")+" 효과음 장치 — "+ctx);
@@ -6960,6 +7078,7 @@ function soundCheck(){
   const t0 = Date.now();
   openModal('<h3>🔊 소리 검사</h3><div class="sub" style="line-height:2;font-size:13.5px" id="scBox">'+L.join("<br>")+'<br>⏳ 지금 소리를 내 보는 중...</div>'
    +'<div class="card" style="margin-top:12px;padding:12px 14px;font-size:13px;line-height:1.7">소리가 계속 안 나면 이것부터 확인해 주세요.<br>1️⃣ <b>아이폰 옆면의 무음 스위치</b>(주황색이 보이면 무음)<br>2️⃣ 볼륨 버튼으로 소리 키우기<br>3️⃣ 다른 앱에서 음악이 재생 중이면 끄기<br>4️⃣ 그래도 안 되면 설정에서 <b>[원어민 음성(서버 AI)]</b>을 꺼 보기</div>'
+   +(VP ? '<button class="btn yellow" style="margin-top:12px" onclick="speak(\'Hello! Nice to meet you.\')">🎧 고음질 발음 들어 보기</button>' : '')
    +'<button class="btn" style="margin-top:12px" onclick="openSettings()">← 설정으로</button>');
   speakLocal("Hello! Can you hear me?");
   setTimeout(function(){
@@ -7012,6 +7131,7 @@ function unlockAudio(){
      남는데, 예전엔 처음 한 번만 깨워서 그 뒤로 효과음이 계속 안 났다. */
   if(!MICON) setAudioMode("playback");
   try{ const c = ac(); if(c && c.state !== "running") c.resume(); }catch(e){}
+  if(!VPA_OK && !(VPA && CURA === VPA && !VPA.paused)) vpPrime();   /* 고음질 발음 재생기 깨우기 */
   if(audioReady) return; audioReady = true;
   try{ loadVoices(); const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); }catch(e){}
 }

@@ -24,7 +24,7 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== CACHE && k !== "ecvs-tts")   /* ecvs-tts = 원어민 음성 저장소, 지우지 않는다 */
+    await Promise.all(keys.filter(k => k !== CACHE && k !== "ecvs-tts" && k !== "ecvs-vp")   /* ecvs-tts = 원어민 음성 저장소, ecvs-vp = 고음질 발음 팩(앱이 직접 관리), 지우지 않는다 */
                          .map(k => caches.delete(k)));
     await self.clients.claim();
   })());
@@ -66,6 +66,7 @@ self.addEventListener("fetch", e => {
   const mine = (url.origin === location.origin);
   const font = (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com");
   if (!mine && !font) return;
+  if (mine && url.pathname.indexOf("/audio/v/") >= 0) return;   /* 고음질 발음 팩은 앱이 'ecvs-vp' 에 직접 저장한다 (2026-12-25) */
 
   if (mine && isPage(req, url)) { e.respondWith(pageFirst(e, req, url)); return; }
 
