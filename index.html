@@ -5770,70 +5770,99 @@ const PP_GAP = [0, 1, 3, 7, 14, 30];          /* 상자 n 에 들어가면 PP_GA
 const PP_WATCH = 0, PP_NEW = 0, PP_REV = 0, PP_DAY = 500, PP_GRAD = 0;
 const PP_WATCH_NEED = 0.9;                     /* 영상 길이의 90% 이상 실제로 재생돼야 */
 const PP_PASS_NEW = 4;                         /* 새 문장 5개 중 이만큼 첫 시도에 맞혀야 하루 완료 보너스 */
-const PP_REDO_MAX = 2;                         /* 채점 전에 다시 말하기 할 수 있는 횟수 */
+const PP_REDO_MAX = 3;                         /* 채점 전에 다시 말하기 할 수 있는 횟수 */
 const PP_ANS_MIN_MS = 800;                     /* 화면이 뜬 뒤 이보다 빨리 누른 답은 무시 (막 누르기 방지) */
 const PEPPA = [
  {id:"s1e1", t:"Muddy Puddles", k:"진흙 웅덩이", yt:"QFdLgfy63cc", ss:[
-  ["Can we go out to play?","우리 나가서 놀아도 돼요?","Peppa"],
-  ["I love muddy puddles!","나는 진흙 웅덩이가 정말 좋아!","Peppa"],
-  ["If you jump in muddy puddles, you must wear your boots.","진흙 웅덩이에서 뛰려면 꼭 장화를 신어야 해.","Mummy Pig"],
-  ["Guess what we've been doing?","우리가 뭐 하고 있었는지 맞혀 봐요!","Peppa"],
-  ["Oh well, it's only mud.","뭐 어때, 그냥 진흙인데.","Daddy Pig"]]},
+    ["Daddy, it's stopped raining!", "아빠, 비가 그쳤어요!", "Peppa"],
+    ["Can we go out to play?", "우리 나가서 놀아도 돼요?", "Peppa"],
+    ["I love muddy puddles!", "나는 진흙 웅덩이가 정말 좋아!", "Peppa"],
+    ["Let's find some more puddles!", "웅덩이 더 찾으러 가자!", "Peppa"],
+    ["There's a really big puddle!", "엄청 큰 웅덩이가 있어!", "Peppa"]
+  ]},
  {id:"s1e2", t:"Mr Dinosaur Is Lost", k:"공룡 씨가 없어졌어", yt:"tvd7t9dYOr4", ss:[
-  ["George, what's the matter?","조지, 무슨 일이야?","Peppa"],
-  ["Don't worry, George. We'll find Mr. Dinosaur.","걱정 마, 조지. 우리가 공룡 씨를 찾아 줄게.","Mummy Pig"],
-  ["I'm good at finding things.","나는 물건을 잘 찾아.","Peppa"],
-  ["Maybe we should try the garden.","정원을 찾아보는 게 좋겠어.","Mummy Pig"],
-  ["You really are a very good detective.","너 정말 훌륭한 탐정이구나.","Daddy Pig"]]},
+    ["George, what's the matter?", "조지, 무슨 일이야?", "Peppa"],
+    ["Don't worry, George.", "걱정 마, 조지.", "Mummy Pig"],
+    ["I'm good at finding things.", "나는 물건을 잘 찾아.", "Peppa"],
+    ["I know where he is.", "나 걔가 어디 있는지 알아.", "Peppa"],
+    ["I saw him first.", "내가 먼저 봤어.", "Peppa"]
+  ]},
  {id:"s1e3", t:"Best Friend", k:"가장 친한 친구", yt:"E2MPOr2g0zg", ss:[
-  ["Go and play with your own toys.","네 장난감 가지고 가서 놀아.","Peppa"],
-  ["I want to be a doctor!","나는 의사가 될래!","Suzy Sheep"],
-  ["Don't worry, Daddy, it's only a game.","걱정 마요 아빠, 그냥 놀이예요.","Peppa"],
-  ["Excuse me, doctor, can you help me?","저기요, 의사 선생님, 저 좀 도와줄 수 있어요?","Daddy Pig"],
-  ["I think you're hungry, Daddy.","아빠는 배가 고픈 것 같아요.","Peppa"]]},
+    ["They are best friends.", "둘은 제일 친한 친구야.", "Narrator"],
+    ["I'm playing with Suzy.", "나 수지랑 놀고 있어.", "Peppa"],
+    ["Can you help me?", "나 좀 도와줄 수 있어?", "Daddy Pig"],
+    ["I have a sore tummy.", "나 배가 아파.", "Daddy Pig"],
+    ["I think you're hungry, Daddy.", "아빠는 배가 고픈 것 같아요.", "Peppa"]
+  ]},
  {id:"s1e4", t:"Polly Parrot", k:"앵무새 폴리", yt:"-y71zLRvWDs", ss:[
-  ["Come inside, we have a surprise.","들어오렴, 깜짝 놀랄 게 있단다.","Granny Pig"],
-  ["Can you guess what it is?","그게 뭔지 맞혀 볼래?","Granny Pig"],
-  ["Why does Polly copy everything that Granny says?","폴리는 왜 할머니 말을 다 따라 해요?","Peppa"],
-  ["Please can we leave the table?","식탁에서 일어나도 돼요?","Peppa"],
-  ["George is a little bit shy.","조지는 조금 부끄러워해.","Narrator"]]},
+    ["What is it?", "그게 뭐예요?", "Peppa"],
+    ["We have a new pet.", "우리 새 반려동물이 생겼어.", "Granny Pig"],
+    ["Come and see.", "와서 보렴.", "Granny Pig"],
+    ["She's called Polly.", "이름은 폴리야.", "Granny Pig"],
+    ["I'm a clever parrot.", "나는 똑똑한 앵무새야.", "Polly Parrot"]
+  ]},
  {id:"s1e5", t:"Hide and Seek", k:"숨바꼭질", yt:"aDSlkksKmNM", ss:[
-  ["Ready or not, here I come!","준비됐든 안 됐든, 찾으러 간다!","Peppa"],
-  ["What was that strange noise?","방금 그 이상한 소리는 뭐였지?","Narrator"],
-  ["Close your eyes and start counting.","눈 감고 숫자 세기 시작해.","Daddy Pig"],
-  ["Daddy, I can't find George anywhere.","아빠, 조지를 아무 데서도 못 찾겠어요.","Peppa"],
-  ["That was a good place to hide.","거기 숨기 좋은 곳이었네.","Mummy Pig"]]},
+    ["Okay, George, open your eyes.", "좋아 조지, 눈 떠.", "Peppa"],
+    ["What was that strange noise?", "방금 그 이상한 소리는 뭐였지?", "Narrator"],
+    ["What can it be?", "그게 뭘까?", "Narrator"],
+    ["Where can he be?", "걔가 어디 있을까?", "Peppa"],
+    ["George found me!", "조지가 날 찾았어!", "Peppa"]
+  ]},
  {id:"s1e6", t:"The Playgroup", k:"놀이방", yt:"l9ZT9fHYRXA", ss:[
-  ["Are you looking forward to the playgroup?","놀이방 가는 거 기대되니?","Mummy Pig"],
-  ["Hello, this is my little brother George.","안녕하세요, 얘는 제 남동생 조지예요.","Peppa"],
-  ["I wish I had a little brother like George.","나도 조지 같은 남동생이 있으면 좋겠다.","Madame Gazelle"],
-  ["That's the wrong colour.","그건 틀린 색이야.","Peppa"],
-  ["Can George come next time?","다음에도 조지가 와도 돼요?","Peppa"]]},
+    ["It is George's first day.", "오늘은 조지의 첫날이야.", "Narrator"],
+    ["Is that a dinosaur?", "그거 공룡이야?", "Danny Dog"],
+    ["George is my brother.", "조지는 내 동생이야.", "Peppa"],
+    ["I've painted a flower.", "나 꽃을 그렸어요.", "Peppa"],
+    ["Can George come next time?", "다음에도 조지가 와도 돼요?", "Peppa"]
+  ]},
  {id:"s1e7", t:"Mummy Pig at Work", k:"일하는 엄마 돼지", yt:"fYxhaSxO6fk", ss:[
-  ["Yes, as long as you don't disturb her.","그래, 엄마를 방해하지만 않으면.","Daddy Pig"],
-  ["Can we help you work?","우리가 일하는 거 도와줘도 돼요?","Peppa"],
-  ["You mustn't touch the computer.","컴퓨터를 만지면 안 돼.","Mummy Pig"],
-  ["Can you mend the computer?","컴퓨터 고칠 수 있어요?","Mummy Pig"],
-  ["Now it's my turn!","이제 내 차례야!","Peppa"]]},
+    ["Thank you, Daddy.", "고마워요, 아빠.", "Peppa"],
+    ["Can we help you work?", "우리가 일하는 거 도와줘도 돼요?", "Peppa"],
+    ["What is it, Mummy Pig?", "무슨 일이야, 엄마 돼지?", "Daddy Pig"],
+    ["Can you mend the computer?", "컴퓨터 고칠 수 있어요?", "Mummy Pig"],
+    ["Now it's my turn!", "이제 내 차례야!", "Peppa"]
+  ]},
  {id:"s1e8", t:"Piggy in the Middle", k:"가운데 돼지 놀이", yt:"TpzSlihgsBM", ss:[
-  ["This is how to catch a ball.","공은 이렇게 받는 거야.","Peppa"],
-  ["Peppa, have you been teasing George?","페파, 조지를 놀렸니?","Mummy Pig"],
-  ["Come on, George, give the ball to me.","자, 조지, 공을 나한테 줘.","Peppa"],
-  ["That's not fair!","그건 불공평해!","Peppa"],
-  ["Can I have a helping hand?","나도 좀 도와줄 수 있어요?","Peppa"]]},
+    ["Catch it, George!", "받아, 조지!", "Peppa"],
+    ["Well done, George!", "잘했어, 조지!", "Mummy Pig"],
+    ["I can do that too.", "나도 그거 할 수 있어.", "Peppa"],
+    ["What's all the noise?", "왜 이렇게 시끄럽니?", "Daddy Pig"],
+    ["That's not fair!", "그건 불공평해!", "Peppa"]
+  ]},
  {id:"s1e9", t:"Daddy Loses His Glasses", k:"아빠가 안경을 잃어버렸어", yt:"Dh2yKQ47NJY", ss:[
-  ["Have you seen Daddy Pig's glasses?","아빠 돼지 안경 봤니?","Mummy Pig"],
-  ["Do you remember where you last put them?","마지막에 어디에 뒀는지 기억나요?","Mummy Pig"],
-  ["Can we help find your glasses?","우리가 안경 찾는 거 도와줘도 돼요?","Peppa"],
-  ["Be careful not to knock anything over.","아무것도 넘어뜨리지 않게 조심해.","Peppa"],
-  ["We've looked everywhere, but we can't find Daddy's glasses.","다 찾아봤는데 아빠 안경을 못 찾겠어요.","Peppa"]]},
+    ["Daddy Pig wears glasses.", "아빠 돼지는 안경을 써.", "Narrator"],
+    ["Have you seen Daddy Pig's glasses?", "아빠 돼지 안경 봤니?", "Mummy Pig"],
+    ["I can't see anything.", "아무것도 안 보여.", "Daddy Pig"],
+    ["Let's look in the bathroom.", "욕실을 찾아보자.", "Peppa"],
+    ["There they are!", "저기 있다!", "Peppa"]
+  ]},
  {id:"s1e10", t:"Gardening", k:"정원 가꾸기", yt:"RwQnRWTWcVE", ss:[
-  ["Grandpa, what are you doing?","할아버지, 뭐 하세요?","Peppa"],
-  ["Seeds grow into plants.","씨앗은 자라서 식물이 돼.","Grandpa Pig"],
-  ["I want to plant a seed.","나도 씨앗을 심고 싶어요.","Peppa"],
-  ["You'll have to be patient, Peppa.","참고 기다려야 해, 페파.","Grandpa Pig"],
-  ["What would you like to grow?","뭘 키우고 싶니?","Grandpa Pig"]]}
+    ["Grandpa, what are you doing?", "할아버지, 뭐 하세요?", "Peppa"],
+    ["I'm planting these seeds.", "이 씨앗들을 심고 있단다.", "Grandpa Pig"],
+    ["Seeds grow into plants.", "씨앗은 자라서 식물이 돼.", "Grandpa Pig"],
+    ["I want to water it.", "내가 물 줄래요.", "Peppa"],
+    ["Thank you, Grandpa!", "고마워요, 할아버지!", "Peppa"]
+  ]}
 ];
+/* 페파 문장 소리: 미리 만든 고음질 파일 audio/pp/<문장id>.mp3 (Kokoro af_heart, 무료 오픈소스 — 2026-12-25 대표 「발음이 이상하다, 음질 좋게」).
+   파일이 안 열리면 기기 음성으로. 소리 확인 장치(SND)와 연결해 「끝까지 들어야 다음」이 그대로 돈다.
+   문장을 바꾸면 파일을 다시 만들 것 — 만드는 법 프로젝트 파일 audio/pp-tools/만드는법.md */
+const PP_AU = "audio/pp/";
+function ppSay(sid, rate){
+  const x = ppSent(sid); if(!x) return;
+  stopAudio();
+  const txt = x[0], my = sndBegin(txt);
+  let fell = false;
+  const fall = ()=>{ if(fell || my !== SND.id) return; fell = true; sndLog("페파 소리 파일 실패 → 기기 음성"); speakLocal(txt, rate); };
+  let a;
+  try{ a = new Audio(PP_AU + sid + ".mp3"); }catch(e){ fall(); return; }
+  CURA = a;
+  if(rate && rate < 1){ try{ a.playbackRate = rate; a.preservesPitch = true; a.webkitPreservesPitch = true; }catch(e){} }
+  a.onplaying = ()=>{ if(my === SND.id) sndPlay(my); };
+  a.onended = ()=>{ if(my === SND.id) sndDone(my); };
+  a.onerror = fall;
+  try{ const pr = a.play(); if(pr && pr.catch) pr.catch(fall); }catch(e){ fall(); }
+}
 function ppEp(id){ return PEPPA.find(e=>e.id===id) || null; }
 function ppSent(sid){ const p = String(sid).split("."); const e = ppEp(p[0]); return e ? e.ss[+p[1]] : null; }
 function ppEpOf(sid){ return ppEp(String(sid).split(".")[0]); }
@@ -5847,7 +5876,32 @@ function ppSt(){
   if(!P.e || typeof P.e!=="object") P.e = {};
   if(!P.wb || typeof P.wb!=="object") P.wb = {};
   if(!P.max) P.max = "";
+  if((P.ssv||1) < PP_SS_V) ppMigrateSS(P);
   return P;
+}
+/* 문장판 번호. 2026-12-25 대표 「페파피그 너무 어렵대, 쉬운 문장 5개만」 → 1~10편 문장을 실제 자막 속 짧은 말(3~6낱말)로 바꿈(2판).
+   문장 id(에피소드.번호)는 그대로라 옛 문장의 상자·오늘 기록이 새 문장에 붙으면 안 된다 →
+   한 번만: 문장 상자를 지우고, 다 끝낸 편은 「안 본 편」으로 되돌려 새 문장으로 다시 배우게 한다(영상 다시 보기 포함).
+   오늘 하던 편은 미리 보기부터 새로(영상을 이미 봤으면 따라 말하기부터). 오늘 이미 끝낸 편·받은 돈은 그대로. */
+const PP_SS_V = 2;
+function ppMigrateSS(P){
+  const old = Object.keys(P.c);
+  old.forEach(k=>{ delete P.c[k]; });
+  Object.keys(P.e).forEach(id=>{ if(P.e[id]) delete P.e[id].d; });
+  const d = P.d;
+  if(d){
+    const gone = sid=>old.indexOf(sid) >= 0;
+    if(Array.isArray(d.rev)) d.rev = d.rev.filter(x=>!gone(x));
+    if(Array.isArray(d.rq)) d.rq = d.rq.filter(x=>!gone(x));
+    if(d.rd) Object.keys(d.rd).forEach(k=>{ if(gone(k)) delete d.rd[k]; });
+    if(d.ep && d.st < 4){
+      d.nq = []; d.nd = {}; d.mf = {};
+      if(d.st === 3) d.st = 2;
+      else if(d.st < 2) d.st = 0;
+    } else if(d.ep && d.st >= 4 && P.e[d.ep]){ P.e[d.ep].d = d.date; }   /* 오늘 끝낸 편은 끝낸 걸로 둔다(새 문장은 내일부터 복습) */
+  }
+  P.ssv = PP_SS_V;
+  try{ save(); }catch(e){}
 }
 function ppToday(){ return todayStr(); }
 /* 기기 날짜를 되돌렸으면 돈을 안 준다 (단어 재설계의 clockOK 가 있으면 그것도 본다) */
@@ -5912,7 +5966,7 @@ const PP_CONTR = {"im":"i am","youre":"you are","were":"we are","theyre":"they a
   "ill":"i will","well":"we will","youll":"you will","itll":"it will","id":"i would","youd":"you would","wed":"we would"};
 function ppWords(s){
   let t = String(s).toLowerCase().replace(/[’‘`]/g,"'").replace(/mr\./g,"mister").replace(/\bmr\b/g,"mister")
-    .replace(/colour/g,"color").replace(/mummy|mommy/g,"mommy");
+    .replace(/colour/g,"color").replace(/mummy|mommy/g,"mommy").replace(/\b(susie|suzie|suzy|susy)\b/g,"suzy").replace(/\bokay\b/g,"ok");
   const raw = t.replace(/'/g,"").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(Boolean);
   const out = [];
   raw.forEach(w=>{
@@ -5920,8 +5974,12 @@ function ppWords(s){
     const x = PP_CONTR[w];
     if(x) x.split(" ").forEach(y=>out.push(y)); else out.push(w);
   });
-  return out;
+  return out.map(w=>PP_HOMO[w] || w);
 }
+/* 소리가 같은 낱말 — 음성 인식이 아무 쪽으로나 적으니 양쪽을 같은 꼴로 (2026-12-25) */
+const PP_HOMO = {two:"to", too:"to", "2":"to", four:"for", "4":"for", their:"there", where:"wear", here:"hear",
+  won:"one", "1":"one", eye:"i", sea:"see", knew:"new", deer:"dear", write:"right", "8":"eight", ate:"eight", "3":"three", "5":"five", "10":"ten",
+  piggy:"piggy", peppers:"peppa", pepper:"peppa", pepa:"peppa", granny:"granny", grandad:"grandpa", grampa:"grandpa"};
 function ppEdit(a, b){   /* 낱말 단위 편집 거리 */
   const m = a.length, n = b.length; const D = [];
   for(let i=0;i<=m;i++){ D.push([i]); }
@@ -5933,9 +5991,10 @@ function ppEdit(a, b){   /* 낱말 단위 편집 거리 */
 function ppJudge(said, target){
   const a = ppWords(said), b = ppWords(target);
   if(!a.length) return false;
-  const allow = ppWords(target).length >= 6 ? 1 : 0;
+  /* 2026-12-25 대표 「너무 어렵대」: 4낱말 이상이면 한 낱말까지 틀려도 통과 (예전 6낱말 이상) */
+  const allow = ppWords(target).length >= 4 ? 1 : 0;
   /* "well"(그래)·"we will" 처럼 두 갈래로 풀리는 말 때문에 한쪽만 풀린 경우도 본다 */
-  const plain = s=>String(s).toLowerCase().replace(/[’‘`]/g,"'").replace(/'/g,"").replace(/mr\./g,"mister").replace(/colour/g,"color").replace(/mummy|mommy/g,"mommy").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(Boolean);
+  const plain = s=>(String(s).toLowerCase().replace(/[’‘`]/g,"'").replace(/'/g,"").replace(/mr\./g,"mister").replace(/colour/g,"color").replace(/mummy|mommy/g,"mommy").replace(/\b(susie|suzie|suzy|susy)\b/g,"suzy").replace(/\bokay\b/g,"ok").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(Boolean)).map(w=>PP_HOMO[w] || w);
   return ppEdit(a, b) <= allow || ppEdit(plain(said), plain(target)) <= allow;
 }
 
@@ -6043,7 +6102,7 @@ function renderPpPre(){
 /* 🔊 를 누르기만 해서는 안 되고 소리가 끝나야 ✅ (소리가 안 나는 기기는 4초 뒤 ✅ + 도움 띠) */
 function ppPreSay(i){
   const e = ppTodayEp(); if(!e || !PPV) return;
-  speak(e.ss[i][0]);
+  ppSay(e.id+"."+i);
   const my = SND.id, v = PPV;
   sndWhenDone(my, ()=>{ if(PPV !== v) return; v.heard[i] = 1; renderPpPre(); });
 }
@@ -6396,7 +6455,7 @@ function ppShadow(i){
 }
 function ppShadowSay(rate){
   const e = ppTodayEp(); if(!e || !PPV || PPV.m!=="shadow") return;
-  speak(e.ss[PPV.i][0], rate===1 ? undefined : rate);
+  ppSay(e.id+"."+PPV.i, rate===1 ? undefined : rate);
   const my = SND.id, v = PPV;
   sndWhenDone(my, ()=>{ if(PPV !== v || PPV.m!=="shadow") return; v.heard++; if(!PPREC.busy) renderPpShadow(); });   /* 끝까지 들어야 1번 */
 }
@@ -6415,7 +6474,7 @@ function renderPpShadow(state){
     +'<div class="sub" style="font-size:13px"><i>'+esc(x[2])+'</i></div>'
     +'<div style="font-size:22px;margin:8px 0;word-break:keep-all">'+esc(x[0])+'</div>'
     +'<div class="sub" style="font-size:14px;margin-bottom:10px">'+esc(x[1])+'</div>'
-    +'<div class="btnrow" style="margin-bottom:8px"><button class="btn ghost sm" onclick="ppShadowSay(1)">🔊 듣기</button><button class="btn ghost sm" onclick="ppShadowSay(0.7)">🐢 천천히</button></div>'
+    +'<div class="btnrow" style="margin-bottom:8px"><button class="btn yellow" style="font-size:19px" onclick="ppShadowSay(1)">🔊 듣기</button><button class="btn ghost" onclick="ppShadowSay(0.7)">🐢 천천히</button></div>'
     + rec + '</div>'
     +'<button class="btn yellow" '+(canNext?'':'disabled style="opacity:.5"')+' onclick="ppShadowNext()">'+(!canNext ? (PPV.heard < 1 ? '🔊 끝까지 한 번 들어 봐' : '🎤 한 번 따라 말해 봐!') : (PPV.i+1 < e.ss.length ? '다음 문장 ▶' : '다 했어! 기억해서 말하기 🧠'))+'</button>';
 }
@@ -6556,7 +6615,7 @@ function renderPpRecall(state){
       +(PPV.res.said!=null ? '<div class="sub" style="font-size:13px">내가 말한 것: "'+esc(PPV.res.said)+'"</div>' : '')
       +'<div style="font-size:18px;margin:8px 0">'+esc(x[0])+'</div>'
       +'<div class="sub" style="font-size:13px;margin-bottom:6px">'+esc(PPV.res.msg)+'</div>'
-      +'<button class="btn ghost sm" style="margin-bottom:8px" onclick="speak(ppSent(PPV.sid)[0])">🔊 정답 듣기</button></div>'
+      +'<button class="btn ghost sm" style="margin-bottom:8px" onclick="ppSay(PPV.sid)">🔊 정답 듣기</button></div>'
       +'<button class="btn yellow" onclick="ppQNext()">다음 ▶</button>';
     $("#scr-peppa").innerHTML = h; return;
   }
@@ -6585,14 +6644,18 @@ function renderPpRecall(state){
         ? '<button class="knowbtn" onclick="ppTileMode()">🧩 앱이 계속 못 알아들으면 낱말 조각으로 (영머니 없음)</button>'
         : '<div class="sub" style="font-size:12px;margin-top:4px">앱이 못 알아들어도 '+PP_TILE_AFTER+'번 말해 보면 🧩 낱말 조각 길이 열려.</div>');
   }
-  if(!PPV.hint && !PPV.relearn) h += '<div><button class="knowbtn" style="opacity:.8" onclick="ppHint()">💡 모르겠어, 들려줘 (이 문장은 0원·틀린 걸로)</button></div>';
-  else if(PPV.hint) h += '<div class="sub" style="font-size:12.5px;margin-top:6px">💡 힌트를 들었어. 이번엔 연습으로 말해 보자!</div><button class="btn ghost sm" onclick="speak(ppSent(PPV.sid)[0])">🔊 다시 듣기</button>';
+  /* 듣기 단추를 크게 (2026-12-25 대표 「복습할 때 듣기 단추로 바로 듣고 따라 할 수 있게, 잘 보이게」).
+     들으면 그 문장은 「첫 시도에 못 맞힌 것」으로 적힌다(복습은 상자 한 칸 아래, 새 문장은 하루 완료 4개 셈에서 빠짐). 그다음 듣고 따라 말하면 끝. */
+  if(!PPV.hint && !PPV.relearn) h += '<div style="margin-top:12px"><button class="btn yellow" style="font-size:19px;padding:12px" onclick="ppHint()">🔊 모르겠으면 듣고 따라 말하기</button>'
+    +'<div class="sub" style="font-size:12px;margin-top:4px">'+(PPV.kind==="rev" ? '들으면 이 문장은 내일 다시 복습해' : '들으면 이 문장은 「첫 번에 맞힌 문장」에서 빠져')+'</div></div>';
+  else h += '<div style="margin-top:12px"><button class="btn yellow" style="font-size:19px;padding:12px" onclick="ppSay(PPV.sid)">🔊 다시 듣기</button>'
+    +(PPV.hint ? '<div class="sub" style="font-size:12.5px;margin-top:4px">잘 듣고 똑같이 따라 말해 봐!</div>' : '')+'</div>';
   h += '</div>';
   $("#scr-peppa").innerHTML = h;
 }
 /* 말하기 실패 횟수(문장마다, 그날) — 앱이 아이 말을 계속 못 알아들을 때 갇히지 않게 조각 길을 연다.
    이 길로 맞혀도 영머니 0원·상자는 틀린 것으로(그 전에 이미 첫 답이 틀림으로 적혀 있다) → 편법이 안 된다. */
-const PP_TILE_AFTER = 3;
+const PP_TILE_AFTER = 2;
 function ppFailN(sid, add){ const d = ppDay(); if(!d.mf) d.mf = {}; if(add){ d.mf[sid] = (d.mf[sid]||0) + add; save(); } return d.mf[sid] || 0; }
 function ppTileMode(){ if(!PPV || PPV.m!=="recall" || PPV.res) return;
   if(SRCls && !ppTiles() && ppFailN(PPV.sid) < PP_TILE_AFTER && micState!=="no") return;
@@ -6601,7 +6664,7 @@ function ppHint(){
   if(!PPV || PPV.m!=="recall" || PPV.res) return;
   PPV.hint = true;
   if(!PPV.relearn) ppAnswer(false);   /* 힌트를 듣는 순간 그 문장은 첫 시도 실패로 기록 (돈 없음, 상자는 틀린 것처럼) */
-  speak(ppSent(PPV.sid)[0]); renderPpRecall();
+  ppSay(PPV.sid); renderPpRecall();
 }
 function ppTile(k){
   if(!PPV || PPV.m!=="recall" || PPV.res || !PPV.tiles) return;
@@ -6630,19 +6693,29 @@ function ppMicStart(){
   if(!ppCanMic()){ renderPpRecall(); return; }
   stopAudio(); stopListen(); ppMicAbort();
   let rec; try{ rec = new SRCls(); }catch(e){ PPV.tiles = 1; renderPpRecall(); return; }
-  rec.lang = "en-US"; rec.continuous = false; rec.interimResults = true; rec.maxAlternatives = 1;
-  const R = {rec:rec, fin:"", interim:"", done:false, err:"", t:null, sid:PPV.sid};
-  PPREC2 = R; PPV.heard = null; PPV.note = "";
+  /* 말 알아듣기 개선 (2026-12-25 대표 「잘 못 알아 적을 때가 많아」): 후보 5개까지 받고, 아이가 중간에 잠깐 쉬어도 끊지 않는다
+     (continuous — 말소리가 끝나고 1.8초 조용하면 멈춤, 최대 12초). */
+  rec.lang = "en-US"; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 5;
+  const R = {rec:rec, fin:"", interim:"", alts:[], done:false, err:"", t:null, sil:null, sid:PPV.sid};
+  PPREC2 = R; PPV.heard = null; PPV.note = ""; PPV.alts = null;
   rec.onresult = function(ev){
     if(R.done) return;
     let f = "", it = "";
-    for(let k=0;k<ev.results.length;k++){ const r = ev.results[k]; if(r.isFinal) f += " " + r[0].transcript; else it += " " + r[0].transcript; }
+    const segs = [];
+    for(let k=0;k<ev.results.length;k++){
+      const r = ev.results[k];
+      if(r.isFinal) f += " " + r[0].transcript; else it += " " + r[0].transcript;
+      const al = []; for(let j=0;j<r.length && j<5;j++) if(r[j] && r[j].transcript) al.push(r[j].transcript.trim());
+      segs.push(al);
+    }
     R.fin = f.trim(); R.interim = it.trim();
+    R.alts = ppAltJoin(segs);
+    clearTimeout(R.sil); R.sil = setTimeout(function(){ try{ rec.stop(); }catch(e){} }, 1800);   /* 말이 끝나고 1.8초 조용하면 멈춤 */
     const live = $("#ppLive"); if(live) live.textContent = (R.fin + " " + R.interim).trim();
   };
   rec.onerror = function(ev){ R.err = ev.error || "x"; };
   rec.onend = function(){
-    clearTimeout(R.t);
+    clearTimeout(R.t); clearTimeout(R.sil);
     if(!PPREC2 || PPREC2===R) micMode(false);
     if(R.done) return;
     R.done = true; if(PPREC2===R) PPREC2 = null; if(recNow===rec) recNow = null;
@@ -6651,7 +6724,7 @@ function ppMicStart(){
   micMode(true);
   try{ recNow = rec; rec.start(); }
   catch(e){ R.done = true; PPREC2 = null; recNow = null; micMode(false); PPV.tiles = 1; renderPpRecall(); return; }
-  R.t = setTimeout(function(){ try{ rec.stop(); }catch(e){} }, 15000);
+  R.t = setTimeout(function(){ try{ rec.stop(); }catch(e){} }, 12000);
   renderPpRecall("rec");
 }
 function ppMicStop(){ const R = PPREC2; if(!R) return; try{ R.rec.stop(); }catch(e){} renderPpRecall("wait"); }
@@ -6667,7 +6740,20 @@ function ppHeard(R){
     ppFailN(PPV.sid, 1);           /* 그래도 「말해 봤는데 못 알아들음」은 조각 길 열기 횟수에 센다 */
     renderPpRecall(); return;
   }
-  PPV.heard = said; renderPpRecall();
+  /* 후보 여러 개 중 정답 문장과 맞는 게 있으면 그걸 「앱이 들은 문장」으로 보여 준다 (2026-12-25 대표 「잘 못 알아 적는다」).
+     후보는 인식기가 스스로 그럴듯하다고 낸 것들이라, 아이가 비슷하게 말했을 때만 정답 후보가 들어 있다.
+     (예전엔 🐝 처럼 첫 후보만 썼다 — 아이 발음을 너무 자주 못 알아들어 바꿈. 🐝 철자 채점은 그대로 첫 후보만.) */
+  const tgt = ppSent(PPV.sid)[0];
+  let show = said;
+  if(!ppJudge(said, tgt)){ const hit = (R.alts||[]).find(a=>ppJudge(a, tgt)); if(hit) show = hit; }
+  PPV.heard = show; renderPpRecall();
+}
+/* 낱말 묶음마다 후보가 있을 때, 첫 후보끼리 이은 것 + 한 묶음만 다른 후보로 바꾼 것들 (최대 12개) */
+function ppAltJoin(segs){
+  const first = segs.map(a=>a[0]||"");
+  const out = [first.join(" ").replace(/\s+/g," ").trim()];
+  segs.forEach((a,k)=>{ for(let j=1;j<a.length;j++){ const c = first.slice(); c[k] = a[j]; out.push(c.join(" ").replace(/\s+/g," ").trim()); } });
+  return out.filter((x,i)=>x && out.indexOf(x)===i).slice(0, 12);
 }
 function ppGrade(){
   if(!PPV || PPV.m!=="recall" || PPV.res || PPV.heard==null) return;
@@ -6763,7 +6849,7 @@ function ppArchive(){
     h += '<div class="card" style="padding:12px 14px"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;font-size:16px">'+esc(e.t)
       +' <span class="sub" style="font-size:12.5px">('+esc(e.k)+')</span></div><button class="btn ghost sm" style="width:auto" onclick="ppWatch(\''+e.id+'\')">📺 보기</button></div>';
     if(open) h += e.ss.map((x,i)=>{ const c = P.c[e.id+"."+i]; const mark = c ? (c[0]>5 ? "🎓" : "📦"+c[0]) : "";
-        return '<div style="font-size:14px;line-height:1.7">'+mark+' <a href="javascript:void(0)" onclick="speak(ppSent(\''+e.id+'.'+i+'\')[0])">🔊</a> '+esc(x[0])+' <span class="sub" style="font-size:12.5px">'+esc(x[1])+'</span></div>'; }).join('');
+        return '<div style="font-size:14px;line-height:1.7">'+mark+' <a href="javascript:void(0)" onclick="ppSay(\''+e.id+'.'+i+'\')">🔊</a> '+esc(x[0])+' <span class="sub" style="font-size:12.5px">'+esc(x[1])+'</span></div>'; }).join('');
     h += '</div>';
   });
   $("#scr-peppa").innerHTML = h; show("peppa");
