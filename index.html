@@ -598,7 +598,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026122306;
+const APP_VER = 2026122501;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -800,10 +800,14 @@ function sndFailed(my, why){
 }
 /* 지금 소리가 「들은 걸로 쳐도 되나」 */
 function sndHeard(){ return SND.st === "done" || SND.st === "idle" || (SND.st === "fail" && Date.now() - SND.t0 >= SND_FAIL_OPEN_MS); }
-/* 이 소리(my)가 끝나면(또는 실패 후 기다림이 지나면) cb — 그사이 다른 소리를 틀면 취소 */
-function sndWhenDone(my, cb){
+/* 이 소리(my)가 끝나면(또는 실패 후 기다림이 지나면) cb — 그사이 다른 소리를 틀면 취소.
+   follow=true 면 취소하지 않고 「가장 최근 소리」가 끝날 때까지 기다렸다가 cb 를 부른다.
+   (2026-12-25 대표 신고 「글씨가 회색으로 나오며 아무것도 안 눌리고 멈춤」: 듣기 문제에서 소리가 끝나기 전에
+    🔊 다시 듣기·🔁 다시 듣기 띠를 누르면 SND.id 가 바뀌어 기다림이 취소되고, 잠근 보기가 영영 안 풀렸다.
+    단추를 잠그고 이것으로 푸는 곳은 반드시 follow=true. 되돌리지 말 것) */
+function sndWhenDone(my, cb, follow){
   const t = setInterval(function(){
-    if(my !== SND.id){ clearInterval(t); return; }
+    if(my !== SND.id){ if(!follow){ clearInterval(t); return; } my = SND.id; }
     if(sndHeard()){ clearInterval(t); cb(SND.st); }
   }, 200);
 }
@@ -2321,14 +2325,15 @@ function repOnce(){
   const btn = $("#repBtn"); if(btn){ btn.disabled = true; btn.style.opacity=.6; }
   speak(w.s);
   /* 정해진 시간이 아니라 소리가 실제로 끝난 뒤에 1번으로 센다 (2026-12-23) */
-  const my = SND.id, t0 = Date.now();
+  const my = SND.id, t0 = Date.now(), at = s.spIdx+":"+s.spStep;
   sndWhenDone(my, ()=>{
     setTimeout(()=>{
+      if(curSession() !== s || s.spIdx+":"+s.spStep !== at){ const b=$("#repBtn"); if(b){ b.disabled=false; b.style.opacity=1; } return; }
       s.reps++;
       if(s.reps>=REP_MAX){ s.spStep=2; }   /* 최대까지 다 하면 자동으로 다음 단계 */
       save(); renderSpeak();
     }, Math.max(400, 1500 - (Date.now()-t0)));
-  });
+  }, true);
 }
 function micGo(){
   const s = curSession(), w = s.words[s.spIdx];
@@ -2365,6 +2370,7 @@ function speakPass(){
 }
 /* ═══════════ 4단계: 퀴즈 + 복습 퀴즈 ═══════════ */
 let Q = null;
+const Q_LISTEN_MAX_MS = 12000;   /* 듣기 문제 보기 잠금 최대 시간 (안전판) */
 function startQuiz(mode){
   ac(); stopListen();
   pickDay();
@@ -2436,12 +2442,17 @@ function renderQ(){
     speak(item.w);
     const my = SND.id, cur = Q.cur;
     document.querySelectorAll("#scr-quiz .opt").forEach(b=>{ b.disabled = true; b.style.opacity = .55; });
-    sndWhenDone(my, st=>{
-      if(!Q || Q.cur !== cur) return;
+    let opened = false;
+    const openOpts = function(st){
+      if(opened || !Q || Q.cur !== cur) return;
+      opened = true;
       document.querySelectorAll("#scr-quiz .opt").forEach(b=>{ b.disabled = false; b.style.opacity = 1; });
       if(st === "fail"){ const h = $("#qHidden"); if(h) h.innerHTML = esc(item.w)+'<div class="sub" style="font-size:12px">🔇 소리가 안 나서 글자로 보여 줄게</div>'; }
       Q.shownAt = Date.now();
-    });
+    };
+    sndWhenDone(my, openOpts, true);   /* 다시 듣기를 눌러도 기다림이 끊기지 않게 (2026-12-25) */
+    /* 안전판: 무슨 일이 있어도 Q_LISTEN_MAX_MS 뒤엔 보기를 연다 — 아이가 갇히지 않게. 되돌리지 말 것 */
+    setTimeout(function(){ if(!opened && Q && Q.cur === cur){ sndLog("듣기 문제 안전판으로 보기 열림"); openOpts(sndHeard() ? SND.st : "fail"); } }, Q_LISTEN_MAX_MS);
   }
 }
 function qExpl(item){
