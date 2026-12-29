@@ -434,6 +434,10 @@ auth(로그인) / welcome / place(레벨테스트) / home / learn / quiz / store
 - **🧪 체험해 보기**(`sgDemo`, 대표 「테스트해 보게 해 줘」): 음원·가사 없이 바로 눌러 보는 판. 소리는 앱이 그 자리에서 만드는 21초 박자·멜로디 WAV(`sgDemoWav`, 파일 없음),
   가사는 직접 지은 짧은 문장 `SG_DEMO_LYR`, 박자 `SG_DEMO_T` 미리 맞춤. `SG.demo` 동안 `sgSave` 는 아무것도 안 쓴다(저장해 둔 음원·가사·박자 그대로), ✏️ 단추 숨김.
   **대표 음원·실제 가사를 체험에 넣지 말 것**(공개 저장소).
+- **📦 노래 꾸러미** (2026-12-29 대표 「음원과 가사가 안 들어가 있어, 넣어 줘야 해」): 음원·가사·박자를 `.json` 파일 하나로 묶어 기기끼리 옮긴다(`sgPackPick`·`sgPackOut`).
+  형식 `{kind:"ecvs-song", v:1, nm, by, lyr, t, rate, fn, mime, audio:base64}`. 넣으면 위와 같은 기기 저장소에만 저장, 이미 노래가 있으면 모달로 묻고 바꾼다. 박자 개수가 가사 줄 수와 다르면 박자만 비운다.
+  내보내기 파일 이름은 영어 `song-pack-YYYYMMDD.json`(한글 이름은 기기에 따라 「download」로 바뀜). 터치 기기는 공유 시트, 아니면 내려받기. 파일 고르는 칸은 `accept` 를 안 둔다(아이폰 파일 앱에서 회색으로 막히지 않게).
+  **꾸러미 파일을 저장소·공개 주소에 올리지 말 것.** 시험: 프로젝트 파일 `tests/song-pack.test.js`(24개).
 - 영머니 없음(공부했는지 앱이 확인할 길이 없다). `go()` 가 `sgStop()` 으로 노래를 멈춘다.
 - 시험: 프로젝트 파일 `tests/song-demo.test.js`(체험 19개) · `tests/song-tidy.test.js`(정리·구간 제목·크게/흐리게 13개) · `tests/song.test.js`(직접 만든 사인파 소리 — 4분 long.mp3·3초 short.mp3·소리 아닌 bad.mp3 를 ffmpeg 로 `tests/song-audio/` 에. 28개, 인자: 포트 · 소리 폴더). 시험 가사는 직접 지은 문장만.
 
