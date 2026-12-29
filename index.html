@@ -355,6 +355,77 @@ nav button.on .ni{transform:scale(1.12)}
 .cs-chute{position:absolute;left:10px;bottom:2px;width:52px;height:30px;background:#8E2A4C;color:#fff;border-radius:8px 8px 0 0;text-align:center;font-size:10px;line-height:30px;letter-spacing:1px;z-index:2}
 .cs-glass{position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.35) 0 16%,transparent 16% 100%);pointer-events:none;z-index:4}
 .cs-msg{text-align:center;font-size:15px;margin-top:12px;min-height:22px;color:var(--sub)}
+/* ── v5: 3D 인형뽑기 (2026-12-29) ── */
+.cmini{display:flex;justify-content:center;gap:4px;margin:0 auto;width:120px;padding:10px 8px 8px;border-radius:14px;background:linear-gradient(#3B2A78,#5B3FA8);border:4px solid #FF4F8B;box-shadow:0 0 0 3px #FFE082 inset}
+.cmini i{font-style:normal;font-size:24px;animation:cbob 1.6s ease-in-out infinite}
+.cmini i:nth-child(2){animation-delay:.3s}.cmini i:nth-child(3){animation-delay:.6s}
+@keyframes cbob{50%{transform:translateY(-5px)}}
+.codds{display:flex;flex-direction:column;gap:4px;margin:4px 0 10px}
+.codd{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:#fff;border:2px solid var(--tc);font-size:14px}
+.codd .ct{flex:0 0 74px;color:var(--tc);font-weight:bold}
+.codd .cp{flex:0 0 56px}
+.codd .ce{flex:1;letter-spacing:1px;text-align:left}
+.codd b{flex:0 0 40px;text-align:right;color:var(--tc)}
+.cdx-h{font-size:14px;margin:2px 0 6px;text-align:center}
+.cdx-g{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.cdx{font-style:normal;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;background:#EEE;filter:grayscale(1);opacity:.55}
+.cdx.got{background:#fff;border:2px solid var(--tc);filter:none;opacity:1}
+.cg{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.cg-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:15px}
+.cg-time{background:#263238;color:#fff;border-radius:10px;padding:3px 9px;font-size:14px}
+.cg-time.hurry{background:#E53935;animation:cshake .3s infinite}
+.cg-mn{font-size:13px;color:var(--sub)}
+.cg-cvw{width:100%;border-radius:18px;overflow:hidden;box-shadow:0 6px 0 #880E4F,0 10px 18px rgba(0,0,0,.25);background:#E91E63}
+.cg-cvw canvas{display:block;width:100%;touch-action:none}
+.cg-msg{text-align:center;font-size:15px;margin:12px 0 8px;min-height:22px}
+.cg-pad{display:flex;align-items:center;justify-content:space-around;gap:10px;padding:10px;border-radius:18px;background:linear-gradient(#37474F,#263238);box-shadow:0 4px 0 #111}
+.cg-joy{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,44px);gap:3px}
+.cg-k{border:none;border-radius:12px;background:linear-gradient(#90A4AE,#607D8B);color:#fff;font-size:18px;box-shadow:0 4px 0 #37474F;touch-action:none;font-family:inherit;padding:0}
+.cg-k.on{transform:translateY(3px);box-shadow:0 1px 0 #37474F;background:linear-gradient(#FFD54F,#FFA000)}
+.cg-k:disabled{opacity:.4}
+.cg-ball{border-radius:50%;background:radial-gradient(circle at 35% 30%,#FF8A80,#D50000);box-shadow:0 3px 0 #7f0000;margin:6px}
+.cg-drop{width:96px;height:96px;border-radius:50%;border:none;font-family:inherit;font-size:17px;line-height:1.15;color:#fff;background:radial-gradient(circle at 35% 30%,#FF8A80,#E53935 55%,#B71C1C);box-shadow:0 7px 0 #7f0000,0 0 0 5px #FFCDD2;touch-action:manipulation}
+.cg-drop:active{transform:translateY(5px);box-shadow:0 2px 0 #7f0000,0 0 0 5px #FFCDD2}
+.cg-drop:disabled{filter:grayscale(.7);opacity:.6}
+@media (max-height:720px){.cg-joy{grid-template-rows:repeat(3,38px)}.cg-drop{width:80px;height:80px;font-size:15px}.cg-msg{margin:8px 0 6px}.cg-pad{padding:7px}}
+.cr-stage{position:relative;height:230px;display:flex;align-items:center;justify-content:center;cursor:pointer;perspective:700px;overflow:hidden}
+.cr-rays{position:absolute;width:420px;height:420px;border-radius:50%;opacity:0;background:repeating-conic-gradient(from 0deg,var(--tc,#FFD54F) 0 10deg,transparent 10deg 22deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 65%);mask:radial-gradient(circle,#000 20%,transparent 65%);transition:opacity .4s}
+.cr-rays.on{opacity:.55;animation:crspin 6s linear infinite}
+@keyframes crspin{to{transform:rotate(360deg)}}
+.cr-cap{position:relative;width:130px;height:130px;z-index:2}
+.cr-cap i{position:absolute;left:0;width:130px;height:65px;transition:transform .7s cubic-bezier(.3,1.6,.5,1),opacity .7s}
+.cr-cap .t{top:0;border-radius:65px 65px 0 0;box-shadow:inset -8px 6px 14px rgba(0,0,0,.18)}
+.cr-cap .b{top:65px;border-radius:0 0 65px 65px;background:radial-gradient(circle at 35% 10%,#fff,#DDE3EC 60%,#B7C0CE);box-shadow:inset -8px -6px 14px rgba(0,0,0,.15);border-top:3px solid rgba(0,0,0,.12)}
+.cr-cap em{position:absolute;top:18px;left:0;right:0;text-align:center;font-style:normal;font-size:40px;color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.3);transition:opacity .3s}
+.cr-cap.shk{animation:crshk .35s}
+@keyframes crshk{20%{transform:rotate(-12deg) scale(1.06)}50%{transform:rotate(10deg)}80%{transform:rotate(-5deg)}}
+.cr-cap.crk1 .t{transform:translateY(-3px) rotate(-3deg)}
+.cr-cap.crk2 .t{transform:translateY(-8px) rotate(-7deg)}
+.cr-cap.open .t{transform:translate(-90px,-140px) rotate(-60deg);opacity:0}
+.cr-cap.open .b{transform:translate(80px,150px) rotate(50deg);opacity:0}
+.cr-cap.open em{opacity:0}
+.cr-prize{position:absolute;z-index:3;opacity:0;transform:scale(.2) translateY(40px)}
+.cr-prize.on{animation:crpop .8s cubic-bezier(.3,1.7,.5,1) .15s forwards}
+@keyframes crpop{to{opacity:1;transform:scale(1) translateY(0)}}
+.cr-emo{font-size:96px;filter:drop-shadow(0 8px 6px rgba(0,0,0,.25));animation:crfloat 2.2s ease-in-out .9s infinite}
+@keyframes crfloat{50%{transform:translateY(-10px) rotate(4deg)}}
+.cr-tag{display:inline-block;color:#fff;border-radius:999px;padding:5px 16px;font-size:18px;box-shadow:0 3px 0 rgba(0,0,0,.2);animation:crpop2 .5s cubic-bezier(.3,1.7,.5,1)}
+@keyframes crpop2{from{transform:scale(.3)}}
+.cr-pr{text-align:center;font-size:22px;color:#E65100}
+.cr-new{text-align:center;font-size:14px;background:#FFF8E1;border:2px dashed #FFB300;border-radius:12px;padding:6px;margin-top:4px}
+/* 🎁 3D 선물 상자 — 빙글빙글 */
+.gbw{perspective:600px;width:110px;height:130px;padding-top:20px}
+.gbox{position:relative;width:110px;height:110px;transform-style:preserve-3d;animation:gspin 5s linear infinite}
+@keyframes gspin{from{transform:rotateX(-24deg) rotateY(0)}to{transform:rotateX(-24deg) rotateY(360deg)}}
+.gbox i{position:absolute;left:0;top:0;width:110px;height:110px;background:linear-gradient(90deg,transparent 42%,#FFD54F 42% 58%,transparent 58%),linear-gradient(135deg,#EF5350,#C62828);box-shadow:inset 0 0 0 2px rgba(0,0,0,.08)}
+.gbox .f{transform:translateZ(55px)}
+.gbox .bk{transform:rotateY(180deg) translateZ(55px)}
+.gbox .l{transform:rotateY(-90deg) translateZ(55px);filter:brightness(.82)}
+.gbox .r{transform:rotateY(90deg) translateZ(55px);filter:brightness(.82)}
+.gbox .tp{transform:rotateX(90deg) translateZ(55px);background:linear-gradient(90deg,transparent 42%,#FFE082 42% 58%,transparent 58%),linear-gradient(0deg,transparent 42%,#FFE082 42% 58%,transparent 58%),linear-gradient(135deg,#FF7043,#E53935);filter:brightness(1.1)}
+.gbox .bt{transform:rotateX(-90deg) translateZ(55px);filter:brightness(.6)}
+.gbox .bw1{position:absolute;left:50%;top:-30px;font-size:54px;font-weight:normal;transform:translateX(-50%) translateZ(0);animation:gbow 1s ease-in-out infinite}
+@keyframes gbow{50%{transform:translateX(-50%) translateY(-6px) scale(1.08)}}
 .admrow{display:flex;gap:6px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line)}
 .admrow input{font-family:inherit;font-size:14px;border:2px solid var(--line);border-radius:10px;padding:8px 6px;background:#fff;color:var(--ink);min-width:0}
 .admrow .a-emo{flex:0 0 46px;text-align:center;padding:8px 2px}
@@ -598,7 +669,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026122504;
+const APP_VER = 2026122901;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -1674,7 +1745,7 @@ let S = null;
 function defaultState(){ return {
   v:2, name:"", level:2, placed:false,
   money:0, earned:0, streak:0, best:0, lastDone:null,
-  rate:0.85, mute:false, voiceName:"", lastBoss:null, ttsHQ:true, vpOn:true, dstats:{}, revCap:20, lastClaw:"",
+  rate:0.85, mute:false, voiceName:"", lastBoss:null, ttsHQ:true, vpOn:true, dstats:{}, revCap:20, lastClaw:"", clawDex:{}, /* clawDex = 뽑기 도감 {경품id: 뽑은 횟수} */
   savedAt:0,    /* 마지막으로 저장한 시각 — 서버와 기기 중 어느 쪽이 최신인지 가린다 */
   arcDay:null,  /* 오락실 하루 기록 */
   arcBest:null, /* 오락실 최고 점수 */
@@ -2847,9 +2918,9 @@ function renderStore(cat){
    +'<div class="s-awn"></div><div class="s-awn2"></div>'
    +'<div class="s-body"><div class="s-door"></div>'
    +'<div class="s-win"><i>🍦</i><i>🍫</i><i>🧸</i><i>🥤</i><i>🍭</i><i>🎁</i><i>📚</i><i>🪀</i><i>🃏</i><i>🍪</i></div></div></div>'
-   +'<div class="clawcard"><div class="clawbox">🧸🐰🦖</div>'
-   +'<div style="flex:1"><div style="font-size:16px">🕹️ 인형뽑기</div>'
-   +'<div style="font-size:12px;opacity:.95">1회 '+comma(CLAW_FEE)+'원 · 꽝 없음!<br>'+comma(CLAW_MIN)+'~'+comma(CLAW_MAX)+'원 상품이 나와!</div></div>'
+   +'<div class="clawcard"><div class="clawbox">❔🎁❔</div>'
+   +'<div style="flex:1"><div style="font-size:16px">🕹️ 럭키 집게 뽑기</div>'
+   +'<div style="font-size:12px;opacity:.95">1회 '+comma(CLAW_FEE)+'원 · 꽝 없음! 집게를 직접 조종해!<br>'+comma(CLAW_MIN)+'~'+comma(CLAW_MAX)+'원 경품 · 🌈 전설 선물 상자도!</div></div>'
    +'<button class="btn sm yellow" style="width:auto" onclick="askClaw()">뽑기!</button></div>'
    +'<div class="clawcard" style="background:linear-gradient(135deg,#7B7BE8,#5A5ACF);border-color:#3B3B9E;box-shadow:0 4px 0 #3B3B9E">'
    +'<div class="clawbox" style="background:linear-gradient(#2E2A4A 58%,#4C4788 58%);border-color:#1F1C36;color:#9FE870;font-size:22px;letter-spacing:0">🕹️</div>'
@@ -2860,93 +2931,419 @@ function renderStore(cat){
    +'<div class="grid">'+grid+'</div>'
    +'<p class="sub" style="margin-top:14px;font-size:12px">※ 간식은 2025~26 편의점 실제가, 장난감·굿즈는 시중가 기준.<br>여기서 산 물건은 부모님이 진짜로 사 주시는 약속이에요!</p>';
 }
-/* 뽑기 경품 = 상점 목록 중 700~3,000원.
-   2026-12-23 대표 지시 「인형뽑기로 계속 돈을 번다 — 거의 본전 가격대 물건이 많이 나오게」:
-   예전 가중치로는 기본 상점에서 한 판 평균 약 1,640원어치가 나와 1,000원 내고 600원 넘게 벌었다.
-   이제 상점 목록이 어떻든 「한 판 평균 경품값」이 CLAW_EV(=뽑기값 1,000원, 본전)가 되도록 확률을 맞춘다 —
-   기본 상점이면 700원 약 55% · 1,200원 약 23% · 1,500원 약 18% · 더 비싼 건 가끔(CLAW_FLOOR).
-   상점에 싼 상품이 모자라 본전이 안 되면 가장 싼 쪽으로 최대한 기운다. 되돌리지 말 것. */
-const CLAW_FEE = 1000, CLAW_MIN = 700, CLAW_MAX = 3000;   /* 뽑기 1회 값 · 경품 최저가 · 최고가 */
-const CLAW_EV = CLAW_FEE, CLAW_SPREAD = 400, CLAW_FLOOR = 0.003;
-/* 700원 미만은 뽑기에 안 나온다 (대표 지시 2026-09-13 — 「똥침당하기 50원」 같은 장난 상품이 나왔다) */
-function clawPool(){ return ITEMS.filter(it=>it && it.pr>=CLAW_MIN && it.pr<=CLAW_MAX); }
-/* 가운데 값 c 근처 가격일수록 잘 나온다. c 를 이분 탐색해서 평균 경품값을 CLAW_EV 에 맞춘다 */
-function clawWeightsFor(pool, c){ return pool.map(it=>Math.exp(-Math.pow((it.pr-c)/CLAW_SPREAD,2)) + CLAW_FLOOR); }
-function clawEV(pool, ws){ let W=0, E=0; pool.forEach((it,i)=>{ W+=ws[i]; E+=ws[i]*it.pr; }); return W ? E/W : 0; }
-function clawWeights(pool){
-  let lo = CLAW_MIN, hi = CLAW_MAX;
-  for(let k=0;k<50;k++){ const mid=(lo+hi)/2; if(clawEV(pool, clawWeightsFor(pool, mid)) > CLAW_EV) hi = mid; else lo = mid; }
-  return clawWeightsFor(pool, lo);
-}
+/* ═══════════ 🕹️ 인형뽑기 — 3D 집게 기계 (2026-12-29 대표 지시) ═══════════
+   대표: 「가격은 1,200원 40% · 1,000원 30% · 1,500원 20% · 2,000원 5% · 700원 새콤달콤 5%.
+          쓰리디로 그래픽 멋지게, 아이템도 가격만 맞으면 신박한 걸로 (2,000원 선물 상자 같은)」.
+   - 확률은 「가격대」에 붙는다(CLAW_TIERS). 같은 가격대 안에서는 경품을 고르게 뽑는다.
+     직전 경품과 같은 것은 같은 가격대 안에서만 피한다 → 가격대 확률은 표 그대로. 되돌리지 말 것.
+   - 경품은 상점 목록(ITEMS)이 아니라 뽑기 전용 목록 CLAW_PRIZES 다. 가격은 상점 기본값의 실제가이거나,
+     값이 곧 가격인 쿠폰·선물 상자(부모님이 그 값어치로 사 주기)다.
+   - 기계 안 캡슐은 전부 똑같이 「?」 캡슐이다. 어느 캡슐을 잡아도 경품은 돈을 낼 때 위 표대로 정해진다
+     (캡슐 색이 경품을 알려 주면 아이가 색을 골라 확률이 깨진다).
+   - 돈을 내는 순간 경품을 정하고 영수증(S.buys)에 바로 담는다 → 연출 도중 앱을 닫아도 경품은 남는다.
+   - 꽝 없음. 무르기 금지(doRefund) 그대로. 한 판 평균 경품값 = clawEV() = 1,215원(뽑기값 1,000원). */
+const CLAW_FEE = 1000;
+const CLAW_TIERS = [   /* p = 확률(%) — 합 100 */
+  {pr:1200, p:40, tag:"⭐ 굿!",     col:"#29B6F6", col2:"#0277BD"},
+  {pr:1000, p:30, tag:"🙂 노멀",    col:"#66BB6A", col2:"#2E7D32"},
+  {pr:1500, p:20, tag:"💎 레어!",   col:"#AB47BC", col2:"#6A1B9A"},
+  {pr:2000, p:5,  tag:"🌈 전설!!",  col:"#FFB300", col2:"#E65100"},
+  {pr:700,  p:5,  tag:"🍓 미니",    col:"#FF7096", col2:"#C2185B"}
+];
+const CLAW_PRIZES = [
+  {id:"c700_saekom", pr:700,  emo:"🍓", nm:"새콤달콤 딸기",      d:"편의점 새콤달콤 1개!"},
+  {id:"c1000_capsule", pr:1000, emo:"🥚", nm:"문방구 캡슐 뽑기권", d:"문방구 1,000원 캡슐 뽑기를 한 번 해!"},
+  {id:"c1000_snack", pr:1000, emo:"🎟️", nm:"1,000원 간식 골라 쿠폰", d:"편의점에서 1,000원 안으로 내가 골라!"},
+  {id:"c1000_pen",   pr:1000, emo:"✏️", nm:"1,000원 문방구 골라 쿠폰", d:"문방구에서 1,000원 안으로 내가 골라!"},
+  {id:"c1200_choco", pr:1200, emo:"🍄", nm:"초코송이",            d:"편의점 초코송이 1개!"},
+  {id:"c1200_snack", pr:1200, emo:"🎫", nm:"1,200원 간식 골라 쿠폰", d:"편의점에서 1,200원 안으로 내가 골라!"},
+  {id:"c1200_myst",  pr:1200, emo:"🎲", nm:"미스터리 간식",        d:"부모님이 1,200원짜리 간식을 몰래 골라 주셔!"},
+  {id:"c1500_migumi",pr:1500, emo:"🍇", nm:"마이구미 포도",        d:"쫀득쫀득 마이구미 1개!"},
+  {id:"c1500_worm",  pr:1500, emo:"🐛", nm:"왕꿈틀이",            d:"꿈틀꿈틀 왕꿈틀이 1개!"},
+  {id:"c1500_sticker",pr:1500,emo:"✨", nm:"반짝 스티커",          d:"반짝반짝 스티커 1장!"},
+  {id:"c1500_melona",pr:1500, emo:"🍈", nm:"메로나",              d:"시원한 메로나 1개!"},
+  {id:"c2000_gift",  pr:2000, emo:"🎁", nm:"깜짝 선물 상자",       d:"부모님이 2,000원짜리 선물을 포장해서 주셔! 뭐가 들었을까?", gift:true},
+  {id:"c2000_poke",  pr:2000, emo:"🃏", nm:"포켓몬 카드팩",        d:"포켓몬 카드팩 1개!"}
+];
+const CLAW_MIN = Math.min(...CLAW_TIERS.map(t=>t.pr)), CLAW_MAX = Math.max(...CLAW_TIERS.map(t=>t.pr));
+function clawPool(){ return CLAW_PRIZES; }
+function clawTier(pr){ return CLAW_TIERS.find(t=>t.pr===pr) || CLAW_TIERS[0]; }
+function clawEV(){ let W=0, E=0; CLAW_TIERS.forEach(t=>{ W+=t.p; E+=t.p*t.pr; }); return W ? E/W : 0; }
 function pickClawPrize(){
-  const pool = clawPool();
-  if(!pool.length) return null;
-  const ws = clawWeights(pool);
-  const draw = ()=>{
-    let tot = 0; ws.forEach(w=>{ tot += w; });
-    let r = Math.random()*tot;
-    for(let i=0;i<pool.length;i++){ if(r < ws[i]) return pool[i]; r -= ws[i]; }
-    return pool[pool.length-1];
-  };
-  let p = draw();
-  /* 직전에 나온 상품이 또 나오면 한 번 다시 뽑기 (같은 것만 계속 나오는 느낌 방지) */
-  if(S.lastClaw && p.id===S.lastClaw && pool.length>1) p = draw();
-  return p;
+  let tot = 0; CLAW_TIERS.forEach(t=>{ tot += t.p; });
+  let r = Math.random()*tot, tier = CLAW_TIERS[CLAW_TIERS.length-1];
+  for(const t of CLAW_TIERS){ if(r < t.p){ tier = t; break; } r -= t.p; }
+  let list = CLAW_PRIZES.filter(x=>x.pr===tier.pr);
+  if(list.length>1 && S && S.lastClaw){ const l2 = list.filter(x=>x.id!==S.lastClaw); if(l2.length) list = l2; }
+  return list[Math.floor(Math.random()*list.length)];
+}
+function clawDex(){ if(!S.clawDex || typeof S.clawDex!=="object") S.clawDex = {}; return S.clawDex; }
+function clawDexHtml(){
+  const dx = clawDex(); let n = 0;
+  const cells = CLAW_PRIZES.slice().sort((a,b)=>b.pr-a.pr).map(p=>{
+    const got = dx[p.id]; if(got) n++;
+    return '<i class="cdx'+(got?' got':'')+'" style="--tc:'+clawTier(p.pr).col+'" title="'+esc(p.nm)+'">'+(got?p.emo:'❔')+'</i>';
+  }).join("");
+  return '<div class="cdx-h">📒 뽑기 도감 <b>'+n+' / '+CLAW_PRIZES.length+'</b></div><div class="cdx-g">'+cells+'</div>';
 }
 function askClaw(){
-  if(!clawPool().length){
-    openModal('<div class="center"><div class="bigemo">🧺</div><h3 style="text-align:center">지금은 뽑을 상품이 없어</h3>'
-     +'<p class="sub" style="text-align:center;margin:8px 0 16px">뽑기에는 '+comma(CLAW_MIN)+'원~'+comma(CLAW_MAX)+'원짜리 상품만 나와.<br>부모님께 상점에 상품을 넣어 달라고 하자!</p>'
-     +'<button class="btn" onclick="closeModal()">알겠어!</button></div>');
+  if(S.money < CLAW_FEE){
+    openModal('<div class="center"><div class="bigemo">🥲</div><h3 style="text-align:center">영머니가 부족해!</h3><p class="sub" style="text-align:center;margin:8px 0 16px">뽑기 1회는 '+comma(CLAW_FEE)+'원 · 지금 '+comma(S.money)+'원<br>단어 공부하고 다시 오자!</p><button class="btn" onclick="closeModal()">알겠어!</button></div>');
     return;
   }
-  if(S.money < 1000){
-    openModal('<div class="center"><div class="bigemo">🥲</div><h3 style="text-align:center">영머니가 부족해!</h3><p class="sub" style="text-align:center;margin:8px 0 16px">뽑기 1회는 1,000원 · 지금 '+comma(S.money)+'원<br>단어 공부하고 다시 오자!</p><button class="btn" onclick="closeModal()">알겠어!</button></div>');
-    return;
-  }
-  openModal('<div class="center"><div class="clawbox" style="margin:0 auto;width:84px;height:96px;font-size:18px">🧸🐰🦖</div><h3 style="text-align:center;margin-top:12px">인형뽑기 1회 = 1,000원</h3><p class="sub" style="text-align:center;margin:6px 0 16px">내 영머니 '+comma(S.money)+'원 · 꽝은 없어!<br>'+comma(CLAW_MIN)+'원~'+comma(CLAW_MAX)+'원짜리 상품이 걸려 있어 👀</p><div class="btnrow"><button class="btn yellow" onclick="doClaw()">뽑는다! 🦾</button><button class="btn ghost" onclick="closeModal()">다음에</button></div></div>');
+  const odds = CLAW_TIERS.slice().sort((a,b)=>b.pr-a.pr).map(t=>{
+    const ems = CLAW_PRIZES.filter(p=>p.pr===t.pr).map(p=>p.emo).join("");
+    return '<div class="codd" style="--tc:'+t.col+'"><span class="ct">'+t.tag+'</span><span class="cp">'+comma(t.pr)+'원</span><span class="ce">'+ems+'</span><b>'+t.p+'%</b></div>';
+  }).join("");
+  openModal('<div class="center"><div class="cmini"><i>❔</i><i>❔</i><i>❔</i></div>'
+   +'<h3 style="text-align:center;margin-top:6px">🕹️ 럭키 집게 1회 = '+comma(CLAW_FEE)+'원</h3>'
+   +'<p class="sub" style="text-align:center;margin:4px 0 10px">내 영머니 '+comma(S.money)+'원 · 꽝은 없어!<br>집게를 직접 움직여서 ❔캡슐을 잡아 봐!</p>'
+   +'<div class="codds">'+odds+'</div>'
+   +clawDexHtml()
+   +'<div class="btnrow" style="margin-top:12px"><button class="btn yellow" onclick="doClaw()">뽑는다! 🦾</button><button class="btn ghost" onclick="closeModal()">다음에</button></div></div>');
 }
+
+/* ── 게임 상태 ── */
+let CLAWG = null;   /* 기계가 도는 중이면 객체 (모달 바깥을 눌러도 안 닫힌다) */
+const CLAW_SEC = 15;          /* 집게를 움직일 수 있는 시간(초) — 끝나면 저절로 내려간다 */
+const CW = {xmin:-1, xmax:1, zmin:-0.72, zmax:0.72, top:1.9, R:0.15, chX:-0.74, chZ:0.44};
 function doClaw(){
+  if(CLAWG) return;
+  if(S.money < CLAW_FEE){ askClaw(); return; }
   const prize = pickClawPrize();
-  if(!prize){ closeModal(); return; }
-  S.money -= 1000; updateMoney(); logEv("claw",{}); save();
-  const slots = [14,28,42,56,70,84];
-  const slotIdx = 1 + Math.floor(Math.random()*4);
-  const pool = clawPool();
-  let pile = "";
-  slots.forEach((x,i)=>{
-    const emo = (i===slotIdx) ? prize.emo : pool[Math.floor(Math.random()*pool.length)].emo;
-    pile += '<i id="csIt'+i+'" style="left:'+x+'%;transform:translateX(-50%)">'+emo+'</i>';
-  });
-  openModal('<div class="center"><h3 style="text-align:center;margin-bottom:10px">🕹️ 인형뽑기</h3>'
-   +'<div class="clawstage"><div class="cs-rail"></div>'
-   +'<div class="cs-arm" id="csArm" style="left:50%"><div class="cs-rope" id="csRope"></div><div class="cs-claw" id="csClaw">🦾</div><div class="cs-held" id="csHeld"></div></div>'
-   +'<div class="cs-pile">'+pile+'</div>'
-   +'<div class="cs-chute">OUT</div><div class="cs-glass"></div></div>'
-   +'<div class="cs-msg" id="csMsg">집게가 움직인다...</div></div>');
-  const arm=$("#csArm"), rope=$("#csRope"), claw=$("#csClaw"), held=$("#csHeld");
-  const setMsg = t=>{ const m=$("#csMsg"); if(m) m.textContent = t; };
-  tone(180,0,.35,"sawtooth",.05);
-  setTimeout(()=>{ if(arm) arm.style.left = slots[slotIdx]+"%"; tone(220,0,.9,"sawtooth",.04); }, 400);
-  setTimeout(()=>{ setMsg("내려간다... 두근두근!"); if(rope) rope.style.height="150px"; tone(160,0,.7,"sawtooth",.04); }, 1700);
-  setTimeout(()=>{
-    if(claw) claw.classList.add("closed");
-    const it=$("#csIt"+slotIdx); if(it) it.style.visibility="hidden";
-    if(held) held.textContent = prize.emo;
-    Sfx.flip(); setMsg("잡았다! 떨어뜨리지 마...");
-  }, 2600);
-  setTimeout(()=>{ if(rope) rope.style.height="12px"; tone(200,0,.7,"sawtooth",.04); }, 3100);
-  setTimeout(()=>{ if(arm) arm.style.left="14%"; tone(240,0,.8,"sawtooth",.04); setMsg("출구로 간다...!"); }, 4000);
-  setTimeout(()=>{ if(held) held.classList.add("dropping"); tone(320,0,.12,"square",.06); setMsg("나온다!"); }, 5100);
-  setTimeout(()=>{
-    S.lastClaw = prize.id;
-    S.buys.unshift({id:"claw", nm:"인형뽑기 🎁 "+prize.nm, emo:prize.emo, pr:1000, date:todayStr(), given:false});
-    logEv("clawwin",{w:prize.nm}); save(); confetti(); Sfx.tada();
-    openModal('<div class="center"><div class="bigemo">'+prize.emo+'</div><h3 style="text-align:center">'+esc(prize.nm)+' 당첨! 🎉</h3>'
-     +'<p class="sub" style="text-align:center;margin:8px 0 16px"><b>'+comma(prize.pr)+'원</b>짜리 상품이야!<br>영수증에 담겼어. 부모님께 보여 드리면<br>진짜 선물로 받을 수 있어.</p>'
-     +'<div class="btnrow"><button class="btn yellow" onclick="closeModal();askClaw()">한 번 더! 🦾</button><button class="btn ghost" onclick="closeModal()">그만 뽑기</button></div></div>');
-  }, 5800);
+  S.money -= CLAW_FEE; updateMoney();
+  S.lastClaw = prize.id;
+  const dx = clawDex(); const isNew = !dx[prize.id];
+  dx[prize.id] = (dx[prize.id]||0) + 1;
+  S.buys.unshift({id:"claw", nm:"인형뽑기 🎁 "+prize.nm+" ("+comma(prize.pr)+"원)", emo:prize.emo, pr:CLAW_FEE, date:todayStr(), given:false});
+  logEv("claw",{}); logEv("clawwin",{w:prize.nm, pr:prize.pr}); save();
+  openModal('<div class="cg">'
+   +'<div class="cg-top"><span class="cg-time" id="cgTime">⏱ '+CLAW_SEC+'</span><b>🕹️ 럭키 집게</b><span class="cg-mn">💰 '+comma(S.money)+'</span></div>'
+   +'<div class="cg-cvw"><canvas id="clawCv"></canvas></div>'
+   +'<div class="cg-msg" id="cgMsg">버튼을 꾹 눌러서 집게를 움직여!</div>'
+   +'<div class="cg-pad">'
+   +'<div class="cg-joy"><span></span><button class="cg-k" data-k="b" aria-label="안쪽">▲</button><span></span>'
+   +'<button class="cg-k" data-k="l" aria-label="왼쪽">◀</button><span class="cg-ball"></span><button class="cg-k" data-k="r" aria-label="오른쪽">▶</button>'
+   +'<span></span><button class="cg-k" data-k="f" aria-label="앞쪽">▼</button><span></span></div>'
+   +'<button class="cg-drop" id="cgDrop">집게<br>내려!</button></div></div>');
+  clawStart(prize, isNew);
 }
+function clawStart(prize, isNew){
+  const cv = $("#clawCv"); if(!cv) return;
+  const wrap = cv.parentNode;
+  const W = Math.max(260, wrap.clientWidth || 360);
+  const H = Math.round(Math.min(W*1.02, Math.max(240, window.innerHeight*0.46)));
+  const dpr = Math.min(2, window.devicePixelRatio||1);
+  cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); cv.style.width = W+"px"; cv.style.height = H+"px";
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0);
+  /* 캡슐 더미 — 아래층 + 윗층, 출구 칸(왼쪽 앞)은 비운다 */
+  const pal = ["#FF5C8A","#FFB74D","#4FC3F7","#81C784","#BA68C8","#FFD54F","#FF8A65","#4DB6AC","#F06292","#7986CB"];
+  const caps = []; const R = CW.R;
+  const inChute = (x,z)=> x < -0.42 && z > 0.12;
+  const add = (x,y,z)=>{ if(inChute(x,z)) return; caps.push({x:x+(Math.random()-.5)*.07, y:y, z:z+(Math.random()-.5)*.07, c:pal[Math.floor(Math.random()*pal.length)], tilt:(Math.random()-.5)*1.6}); };
+  for(let ix=0; ix<7; ix++) for(let iz=0; iz<5; iz++) add(-0.86+ix*0.287, R, -0.56+iz*0.28);
+  for(let ix=0; ix<6; ix++) for(let iz=0; iz<4; iz++) add(-0.72+ix*0.287, R+0.2, -0.42+iz*0.28);
+  for(let ix=0; ix<4; ix++) for(let iz=0; iz<2; iz++) if(Math.random()<.8) add(-0.3+ix*0.3+(Math.random()-.5)*.1, R+0.4, -0.28+iz*0.3);
+  CLAWG = {cv, ctx, W, H, prize, isNew, caps, x:0.35, z:-0.05, y:1.62, open:1, ph:"move", t:0, last:0, left:CLAW_SEC,
+           keys:{}, target:null, held:null, sway:0, swayV:0, bulb:0, motorT:0, tickS:CLAW_SEC, msg:"", fall:null};
+  clawBindPad();
+  CLAWG.last = performance.now();
+  requestAnimationFrame(clawLoop);
+}
+function clawBindPad(){
+  const G = CLAWG;
+  document.querySelectorAll(".cg-k").forEach(b=>{
+    const k = b.dataset.k;
+    const on = e=>{ e.preventDefault(); if(!CLAWG) return; if(typeof unlockAudio==="function") unlockAudio(); CLAWG.keys[k] = 1; b.classList.add("on"); };
+    const off = e=>{ if(e) e.preventDefault(); if(!CLAWG) return; CLAWG.keys[k] = 0; b.classList.remove("on"); };
+    b.addEventListener("pointerdown", on); b.addEventListener("pointerup", off);
+    b.addEventListener("pointerleave", off); b.addEventListener("pointercancel", off);
+    b.addEventListener("contextmenu", e=>e.preventDefault());
+  });
+  const d = $("#cgDrop");
+  if(d) d.addEventListener("click", e=>{ e.preventDefault(); clawDrop(); });
+}
+function clawMsg(t){ if(!CLAWG || CLAWG.msg===t) return; CLAWG.msg = t; const m = $("#cgMsg"); if(m) m.textContent = t; }
+/* 집게 바로 밑에서 잡힐 캡슐 — 가로 거리가 가깝고 높이 있는 것 */
+function clawAim(G){
+  let best = null, bs = 1e9;
+  G.caps.forEach(c=>{
+    const d = Math.hypot(c.x-G.x, c.z-G.z);
+    const s = d - c.y*0.35;
+    if(d < 0.55 && s < bs){ bs = s; best = c; }
+  });
+  if(!best) G.caps.forEach(c=>{ const d = Math.hypot(c.x-G.x, c.z-G.z); if(d < bs){ bs = d; best = c; } });
+  return best;
+}
+function clawDrop(){
+  const G = CLAWG; if(!G || G.ph!=="move") return;
+  G.keys = {}; document.querySelectorAll(".cg-k.on").forEach(b=>b.classList.remove("on"));
+  G.target = clawAim(G); G.ph = "down"; G.t = 0;
+  const d = $("#cgDrop"); if(d) d.disabled = true;
+  document.querySelectorAll(".cg-k").forEach(b=>b.disabled = true);
+  clawMsg("내려간다... 두근두근! 💓");
+  tone(300,0,.12,"square",.05); tone(220,.1,.5,"sawtooth",.035);
+}
+function clawLoop(now){
+  const G = CLAWG; if(!G) return;
+  if(!document.getElementById("clawCv")){ CLAWG = null; return; }   /* 모달이 바뀌었으면 멈춤 */
+  let dt = Math.min(0.05, (now - G.last)/1000); G.last = now; G.t += dt; G.bulb += dt;
+  clawStep(G, dt);
+  if(!CLAWG) return;
+  clawDraw(G);
+  requestAnimationFrame(clawLoop);
+}
+function clawStep(G, dt){
+  const sp = 0.85;
+  if(G.ph==="move"){
+    let mx = (G.keys.r?1:0) - (G.keys.l?1:0), mz = (G.keys.f?1:0) - (G.keys.b?1:0);
+    G.x = Math.max(CW.xmin+0.14, Math.min(CW.xmax-0.14, G.x + mx*sp*dt));
+    G.z = Math.max(CW.zmin+0.14, Math.min(CW.zmax-0.14, G.z + mz*sp*dt));
+    if(mx || mz){ G.swayV += -mx*dt*1.2; G.motorT -= dt; if(G.motorT<=0){ G.motorT = .13; tone(120+Math.random()*20,0,.1,"sawtooth",.025); } }
+    G.left -= dt;
+    const s = Math.ceil(G.left);
+    if(s !== G.tickS){ G.tickS = s; const el = $("#cgTime"); if(el){ el.textContent = "⏱ "+Math.max(0,s); el.classList.toggle("hurry", s<=5); } if(s<=5 && s>0) tone(880,0,.06,"square",.04); }
+    if(G.left <= 0){ clawMsg("시간 끝! 집게가 내려간다!"); clawDrop(); }
+  } else if(G.ph==="down"){
+    const tg = G.target;
+    if(tg){ G.x += (tg.x - G.x)*Math.min(1, dt*3); G.z += (tg.z - G.z)*Math.min(1, dt*3); }
+    const stopY = tg ? tg.y + 0.24 : 0.4;
+    G.y -= 0.95*dt;
+    if(G.y <= stopY){ G.y = stopY; G.ph = "grab"; G.t = 0; tone(180,0,.08,"square",.06); }
+  } else if(G.ph==="grab"){
+    G.open = Math.max(0, 1 - G.t/0.45);
+    if(G.t > 0.5 && !G.held){
+      G.held = G.target; if(G.held){ G.caps = G.caps.filter(c=>c!==G.held); }
+      Sfx.flip(); tone(520,0,.08,"triangle",.07); clawMsg("잡았다! 떨어뜨리지 마...! 😬");
+    }
+    if(G.t > 0.75){ G.ph = "up"; G.t = 0; tone(200,0,.6,"sawtooth",.03); }
+  } else if(G.ph==="up"){
+    G.y += 0.8*dt;
+    if(G.t > 0.45 && G.t < 1.3){ G.sway = Math.sin(G.t*22)*0.035; if(Math.random()<dt*6) tone(90,0,.05,"square",.03); clawMsg("흔들흔들... 버텨 줘! 🙏"); }
+    else G.sway *= 0.9;
+    if(G.y >= 1.62){ G.y = 1.62; G.ph = "carry"; G.t = 0; clawMsg("출구로 간다~ 🚀"); }
+  } else if(G.ph==="carry"){
+    const dx = CW.chX - G.x, dz = CW.chZ - G.z, d = Math.hypot(dx,dz);
+    if(d < 0.02){ G.ph = "release"; G.t = 0; }
+    else { const st = Math.min(d, 0.75*dt); G.x += dx/d*st; G.z += dz/d*st; G.swayV += (dx/d)*dt*0.9; G.motorT -= dt; if(G.motorT<=0){ G.motorT=.13; tone(130,0,.1,"sawtooth",.025); } }
+  } else if(G.ph==="release"){
+    G.open = Math.min(1, G.t/0.35);
+    if(G.held && G.t > 0.2){
+      const h = G.held; G.fall = {x:G.x, y:G.y-0.24, z:G.z, vy:0, c:h.c, tilt:h.tilt}; G.held = null;
+      tone(400,0,.1,"triangle",.06); clawMsg("나온다~!! 🎉");
+    }
+    if(G.fall){
+      G.fall.vy -= 6*dt; G.fall.y += G.fall.vy*dt;
+      if(G.fall.y < -0.35 && !G.fall.done){ G.fall.done = 1; tone(150,0,.12,"square",.08); tone(110,.08,.15,"square",.07); setTimeout(clawReveal, 350); G.ph = "done"; }
+    }
+  }
+  /* 매달린 집게 흔들림(용수철) */
+  G.swayV += -G.sway*40*dt; G.swayV *= Math.pow(0.04, dt); if(G.ph!=="up") G.sway += G.swayV*dt;
+}
+/* ── 3D 그리기: 앞에서 조금 내려다보는 카메라, 원근 투영 ── */
+function clawProj(G, x, y, z){
+  const a = 0.23, ca = Math.cos(a), sa = Math.sin(a);
+  const rx = x, ry = y - 1.42, rz = z - 3.5;
+  const d = -ry*sa - rz*ca;              /* 깊이 */
+  const v = ry*ca - rz*sa;               /* 위쪽 */
+  if(!G.F){   /* 앞 유리(창) 전체가 화면에 꼭 맞게 확대 비율·위치를 한 번 정한다 */
+    const q = (x,y,z)=>{ const ry2=y-1.42, rz2=z-3.5, d2=-ry2*sa-rz2*ca; return {x:x/d2, y:-(ry2*ca-rz2*sa)/d2}; };
+    const tl = q(CW.xmin, CW.top, CW.zmax), bl = q(CW.xmin, 0, CW.zmax);
+    const wN = Math.max(-tl.x, -bl.x)*2, hN = bl.y - tl.y;
+    G.F = Math.min(G.W*0.94/wN, G.H*0.83/hN);
+    G.cy = G.H*0.135 - G.F*tl.y;
+  }
+  return {x: G.W/2 + G.F*rx/d, y: G.cy - G.F*v/d, s: G.F/d, d};
+}
+function clawPoly(G, pts, fill, stroke, lw){
+  const c = G.ctx; c.beginPath();
+  pts.forEach((p,i)=>{ const q = clawProj(G,p[0],p[1],p[2]); if(i) c.lineTo(q.x,q.y); else c.moveTo(q.x,q.y); });
+  c.closePath(); if(fill){ c.fillStyle = fill; c.fill(); } if(stroke){ c.strokeStyle = stroke; c.lineWidth = lw||1; c.stroke(); }
+}
+function clawCapsule(G, x, y, z, col, tilt, glow){
+  const c = G.ctx, p = clawProj(G,x,y,z), r = CW.R*p.s;
+  c.save(); c.translate(p.x, p.y);
+  if(glow){ c.beginPath(); c.arc(0,0,r*1.35,0,7); const gg = c.createRadialGradient(0,0,r*.8,0,0,r*1.4); gg.addColorStop(0,"rgba(255,255,140,.85)"); gg.addColorStop(1,"rgba(255,255,140,0)"); c.fillStyle = gg; c.fill(); }
+  c.rotate(tilt);
+  c.beginPath(); c.arc(0,0,r,0,7); c.clip();
+  /* 위 반쪽 = 색깔(반투명 느낌), 아래 반쪽 = 하양 */
+  let g = c.createLinearGradient(0,-r,0,0); g.addColorStop(0, col); g.addColorStop(1, col);
+  c.fillStyle = g; c.fillRect(-r,-r,2*r,r+0.5);
+  g = c.createLinearGradient(0,0,0,r); g.addColorStop(0,"#FFFFFF"); g.addColorStop(1,"#D9DEE8");
+  c.fillStyle = g; c.fillRect(-r,0,2*r,r);
+  c.beginPath(); c.ellipse(0,0,r,r*0.22,0,0,Math.PI); c.strokeStyle = "rgba(0,0,0,.18)"; c.lineWidth = Math.max(1,r*.09); c.stroke();
+  c.beginPath(); c.ellipse(0,0,r,r*0.22,0,Math.PI,7); c.strokeStyle = "rgba(255,255,255,.6)"; c.lineWidth = Math.max(1,r*.06); c.stroke();
+  c.rotate(-tilt);
+  /* 빛·그림자 — 둥근 공처럼 */
+  g = c.createRadialGradient(-r*.35,-r*.4,r*.05,0,0,r*1.05);
+  g.addColorStop(0,"rgba(255,255,255,.9)"); g.addColorStop(.25,"rgba(255,255,255,.18)"); g.addColorStop(.7,"rgba(0,0,0,0)"); g.addColorStop(1,"rgba(0,0,0,.35)");
+  c.fillStyle = g; c.fillRect(-r,-r,2*r,2*r);
+  c.restore();
+  if(r > 9){ c.fillStyle = "rgba(255,255,255,.95)"; c.font = "bold "+Math.round(r*.8)+"px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("?", p.x+r*.05, p.y-r*.38); }
+}
+function clawDraw(G){
+  const c = G.ctx, W = G.W, H = G.H;
+  const X0 = CW.xmin, X1 = CW.xmax, Z0 = CW.zmin, Z1 = CW.zmax, T = CW.top;
+  c.clearRect(0,0,W,H);
+  /* 기계 몸통 */
+  let g = c.createLinearGradient(0,0,0,H); g.addColorStop(0,"#FF4F8B"); g.addColorStop(.5,"#E91E63"); g.addColorStop(1,"#AD1457");
+  c.fillStyle = g; c.fillRect(0,0,W,H);
+  /* 안쪽: 뒷벽 · 바닥 · 옆벽 · 천장 */
+  g = c.createLinearGradient(0, clawProj(G,0,T,Z0).y, 0, clawProj(G,0,0,Z0).y); g.addColorStop(0,"#2B1B5A"); g.addColorStop(1,"#5B3FA8");
+  clawPoly(G, [[X0,0,Z0],[X1,0,Z0],[X1,T,Z0],[X0,T,Z0]], g);
+  /* 뒷벽 별 무늬 */
+  c.fillStyle = "rgba(255,255,255,.5)";
+  for(let i=0;i<14;i++){ const q = clawProj(G, X0+0.1+((i*0.137)%1.8), 0.5+((i*0.31)%1.3), Z0+0.001); const tw = .5+.5*Math.sin(G.bulb*3+i); c.globalAlpha = .25+.5*tw; c.beginPath(); c.arc(q.x,q.y,1.2+tw*1.3,0,7); c.fill(); }
+  c.globalAlpha = 1;
+  g = c.createLinearGradient(0, clawProj(G,0,0,Z0).y, 0, clawProj(G,0,0,Z1).y); g.addColorStop(0,"#F8BBD0"); g.addColorStop(1,"#F48FB1");
+  clawPoly(G, [[X0,0,Z0],[X1,0,Z0],[X1,0,Z1],[X0,0,Z1]], g);
+  clawPoly(G, [[X0,0,Z0],[X0,0,Z1],[X0,T,Z1],[X0,T,Z0]], "#43307F");
+  clawPoly(G, [[X1,0,Z0],[X1,0,Z1],[X1,T,Z1],[X1,T,Z0]], "#43307F");
+  clawPoly(G, [[X0,T,Z0],[X1,T,Z0],[X1,T,Z1],[X0,T,Z1]], "#1E1440");
+  /* 출구 구멍 + 투명 칸막이 */
+  const cx0 = -1, cx1 = -0.46, cz0 = 0.16, cz1 = Z1, ch = 0.5;
+  clawPoly(G, [[cx0,0.002,cz0],[cx1,0.002,cz0],[cx1,0.002,cz1],[cx0,0.002,cz1]], "#24123F");
+  /* 떨어지는 캡슐은 구멍 안이라 칸막이보다 먼저 */
+  if(G.fall && !G.fall.done && G.fall.y > -0.3){
+    c.save(); c.beginPath(); c.rect(0,0,W, clawProj(G,0,0,Z1).y); c.clip();
+    clawCapsule(G, G.fall.x, G.fall.y, G.fall.z, G.fall.c, G.fall.tilt); c.restore();
+  }
+  /* 캡슐 더미 — 먼 것부터 */
+  const aim = (G.ph==="move") ? clawAim(G) : (G.ph==="down" ? G.target : null);
+  const items = G.caps.map(cp=>({d:clawProj(G,cp.x,cp.y,cp.z).d, cp}));
+  /* 집게 그림자 */
+  const sh = clawProj(G, G.x, aim ? aim.y+CW.R+0.01 : 0.01, G.z);
+  items.sort((a,b)=>b.d-a.d);
+  items.forEach(it=>{ const cp = it.cp; clawCapsule(G, cp.x, cp.y, cp.z, cp.c, cp.tilt, cp===aim && G.ph==="move"); });
+  c.beginPath(); c.ellipse(sh.x, sh.y, 0.16*sh.s, 0.06*sh.s, 0, 0, 7); c.fillStyle = "rgba(40,0,40,.25)"; c.fill();
+  /* 투명 칸막이 (출구) */
+  clawPoly(G, [[cx1,0,cz0],[cx1,0,cz1],[cx1,ch,cz1],[cx1,ch,cz0]], "rgba(200,240,255,.22)", "rgba(255,255,255,.7)", 1.5);
+  clawPoly(G, [[cx0,0,cz0],[cx1,0,cz0],[cx1,ch,cz0],[cx0,ch,cz0]], "rgba(200,240,255,.18)", "rgba(255,255,255,.6)", 1.5);
+  { const q = clawProj(G, (cx0+cx1)/2, ch+0.06, cz1); c.font = "bold "+Math.round(0.12*q.s)+"px sans-serif"; c.textAlign="center"; c.textBaseline="middle"; c.fillStyle="#FFF176"; c.fillText("⬇ OUT", q.x, q.y); }
+  /* 레일 · 가로대 · 수레 */
+  const rail = (a,b,col,w)=>{ const p=clawProj(G,a[0],a[1],a[2]), q=clawProj(G,b[0],b[1],b[2]); c.beginPath(); c.moveTo(p.x,p.y); c.lineTo(q.x,q.y); c.strokeStyle=col; c.lineWidth=w; c.lineCap="round"; c.stroke(); };
+  const ry = 1.82;
+  rail([X0,ry,Z0+0.06],[X1,ry,Z0+0.06],"#B0BEC5",4); rail([X0,ry,Z1-0.06],[X1,ry,Z1-0.06],"#CFD8DC",5);
+  rail([G.x,ry,Z0+0.06],[G.x,ry,Z1-0.06],"#ECEFF1",5);
+  const hx = G.x + G.sway, hz = G.z;
+  const car = clawProj(G, G.x, ry, G.z);
+  c.fillStyle = "#FFD54F"; c.strokeStyle = "#F57F17"; c.lineWidth = 2;
+  c.beginPath(); c.roundRect ? c.roundRect(car.x-0.09*car.s, car.y-0.05*car.s, 0.18*car.s, 0.1*car.s, 3) : c.rect(car.x-0.09*car.s, car.y-0.05*car.s, 0.18*car.s, 0.1*car.s); c.fill(); c.stroke();
+  /* 줄 */
+  const hub = clawProj(G, hx, G.y, hz);
+  c.beginPath(); c.moveTo(car.x, car.y); c.lineTo(hub.x, hub.y); c.strokeStyle = "#455A64"; c.lineWidth = Math.max(1.5, 0.018*hub.s); c.stroke();
+  /* 조준선 (움직이는 동안) */
+  if(G.ph==="move" && aim){
+    const tp = clawProj(G, aim.x, aim.y+CW.R, aim.z);
+    c.save(); c.setLineDash([4,5]); c.beginPath(); c.moveTo(hub.x, hub.y+0.26*hub.s); c.lineTo(tp.x, tp.y); c.strokeStyle = "rgba(255,80,80,.75)"; c.lineWidth = 2; c.stroke(); c.restore();
+  }
+  /* 잡은 캡슐 (발톱 안쪽) — 발톱 뒤쪽 두 개보다 앞, 앞쪽 하나보다 뒤 */
+  const prongs = [];
+  const rot = 0.5;
+  for(let k=0;k<3;k++){
+    const th = rot + k*2*Math.PI/3;
+    const kr = 0.07 + 0.13*G.open, tr = 0.035 + 0.15*G.open;
+    const knee = [hx + Math.cos(th)*kr, G.y-0.11, hz + Math.sin(th)*kr];
+    const tip  = [hx + Math.cos(th)*tr*0.75, G.y-0.27, hz + Math.sin(th)*tr*0.75];
+    prongs.push({k, z: Math.sin(th), knee, tip});
+  }
+  const drawProng = pr=>{
+    const a = clawProj(G,hx,G.y-0.02,hz), b = clawProj(G,...pr.knee), t = clawProj(G,...pr.tip);
+    c.beginPath(); c.moveTo(a.x,a.y); c.lineTo(b.x,b.y); c.lineTo(t.x,t.y);
+    c.strokeStyle = "#78909C"; c.lineWidth = Math.max(3, 0.05*a.s); c.lineJoin="round"; c.lineCap="round"; c.stroke();
+    c.strokeStyle = "#ECEFF1"; c.lineWidth = Math.max(1.2, 0.018*a.s); c.stroke();
+    c.beginPath(); c.arc(b.x,b.y,Math.max(2,0.022*a.s),0,7); c.fillStyle="#FFCA28"; c.fill();
+  };
+  prongs.filter(p=>p.z<=0).forEach(drawProng);   /* 뒤쪽 발톱 */
+  if(G.held) clawCapsule(G, hx, G.y-0.24, hz, G.held.c, G.held.tilt);
+  /* 집게 머리 */
+  g = c.createRadialGradient(hub.x-0.03*hub.s, hub.y-0.03*hub.s, 1, hub.x, hub.y, 0.09*hub.s);
+  g.addColorStop(0,"#FFFFFF"); g.addColorStop(.4,"#B0BEC5"); g.addColorStop(1,"#455A64");
+  c.beginPath(); c.ellipse(hub.x, hub.y, 0.085*hub.s, 0.06*hub.s, 0, 0, 7); c.fillStyle = g; c.fill();
+  prongs.filter(p=>p.z>0).forEach(drawProng);    /* 앞쪽 발톱 */
+  /* 앞 유리 = 사다리꼴(내려다보는 카메라라 위가 넓다) */
+  const fc = [clawProj(G,X0,T,Z1), clawProj(G,X1,T,Z1), clawProj(G,X1,0,Z1), clawProj(G,X0,0,Z1)];
+  const fl = fc[0];
+  const facePath = ()=>{ c.beginPath(); c.moveTo(fc[0].x,fc[0].y); for(let i=1;i<4;i++) c.lineTo(fc[i].x,fc[i].y); c.closePath(); };
+  c.save(); facePath(); c.clip();
+  const gy0 = fc[0].y, gy1 = fc[3].y, gx = fc[3].x;
+  c.fillStyle = "rgba(255,255,255,.10)";
+  c.beginPath(); c.moveTo(gx+W*.05, gy0); c.lineTo(gx+W*.22, gy0); c.lineTo(gx+W*.02, gy1); c.lineTo(gx-W*.15, gy1); c.fill();
+  c.fillStyle = "rgba(255,255,255,.07)";
+  c.beginPath(); c.moveTo(gx+W*.28, gy0); c.lineTo(gx+W*.33, gy0); c.lineTo(gx+W*.13, gy1); c.lineTo(gx+W*.08, gy1); c.fill();
+  c.restore();
+  /* 바깥(창 밖)은 기계 몸통으로 덮는다 — 옆벽이 창 밖으로 삐져나오지 않게 */
+  c.save(); c.beginPath(); c.rect(0,0,W,H); c.moveTo(fc[0].x,fc[0].y); c.lineTo(fc[3].x,fc[3].y); c.lineTo(fc[2].x,fc[2].y); c.lineTo(fc[1].x,fc[1].y); c.closePath();
+  g = c.createLinearGradient(0,0,0,H); g.addColorStop(0,"#FF4F8B"); g.addColorStop(.5,"#E91E63"); g.addColorStop(1,"#AD1457");
+  c.fillStyle = g; c.fill("evenodd"); c.restore();
+  /* 틀 + 반짝이 전구 */
+  facePath(); c.strokeStyle = "#FFE082"; c.lineWidth = 5; c.lineJoin = "round"; c.stroke();
+  const nb = 28, edges = []; let per = 0;
+  for(let i=0;i<4;i++){ const a = fc[i], b = fc[(i+1)%4], L = Math.hypot(b.x-a.x, b.y-a.y); edges.push([a,b,L]); per += L; }
+  for(let i=0;i<nb;i++){
+    let s2 = i*per/nb, bx = 0, by = 0;
+    for(const [a,b,L] of edges){ if(s2 <= L){ bx = a.x+(b.x-a.x)*s2/L; by = a.y+(b.y-a.y)*s2/L; break; } s2 -= L; }
+    const on = ((i + Math.floor(G.bulb*6)) % 3) === 0;
+    c.beginPath(); c.arc(bx, by, on?4:3, 0, 7); c.fillStyle = on ? "#FFFDE7" : "#FFB300"; c.fill();
+    if(on){ c.beginPath(); c.arc(bx,by,8,0,7); c.fillStyle="rgba(255,253,200,.25)"; c.fill(); }
+  }
+  /* 위 간판 */
+  const sy = Math.max(14, fl.y/2);
+  c.font = "bold "+Math.round(Math.min(22, fl.y*0.55))+"px Jua, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillStyle = "#880E4F"; c.fillText("✨ LUCKY CLAW ✨", W/2+1.5, sy+1.5);
+  c.fillStyle = "#FFF59D"; c.fillText("✨ LUCKY CLAW ✨", W/2, sy);
+}
+/* ── 캡슐 열기 ── */
+let CLAWR = null;
+function clawReveal(){
+  const G = CLAWG; if(!G) return;
+  CLAWG = null;
+  const col = G.fall ? G.fall.c : "#FF5C8A";
+  CLAWR = {prize:G.prize, isNew:G.isNew, taps:0, col};
+  openModal('<div class="center cr">'
+   +'<h3 style="text-align:center">캡슐이 나왔어! 🎉</h3>'
+   +'<p class="sub" id="crHint" style="text-align:center;margin:4px 0 6px">톡! 톡! 톡! <b>3번</b> 눌러서 열어 봐 👆</p>'
+   +'<div class="cr-stage" id="crStage" onclick="clawTap()">'
+   +'<div class="cr-rays" id="crRays"></div>'
+   +'<div class="cr-cap" id="crCap"><i class="t" style="background:radial-gradient(circle at 35% 30%,#fff8 0 12%,transparent 35%),'+col+'"></i><i class="b"></i><em>?</em></div>'
+   +'<div class="cr-prize" id="crPrize"></div></div>'
+   +'<div id="crInfo"></div></div>');
+}
+function clawTap(){
+  const R = CLAWR; if(!R || R.taps >= 3) return;
+  R.taps++;
+  const cap = $("#crCap"); if(!cap) return;
+  cap.classList.remove("shk"); void cap.offsetWidth; cap.classList.add("shk");
+  if(R.taps < 3){ cap.classList.add("crk"+R.taps); tone(500+R.taps*180,0,.1,"triangle",.08); const h=$("#crHint"); if(h) h.innerHTML = R.taps===1 ? "좋아! 두 번 더! 👆👆" : "마지막 한 번! 👆"; return; }
+  const p = R.prize, t = clawTier(p.pr);
+  cap.classList.add("open");
+  const rays = $("#crRays"); if(rays){ rays.style.setProperty("--tc", t.col); rays.classList.add("on"); }
+  const box = $("#crPrize");
+  if(box){
+    box.innerHTML = p.gift
+      ? '<div class="gbw"><div class="gbox"><i class="f"></i><i class="bk"></i><i class="l"></i><i class="r"></i><i class="tp"></i><i class="bt"></i><b class="bw1">🎀</b></div></div>'
+      : '<div class="cr-emo">'+p.emo+'</div>';
+    box.classList.add("on");
+  }
+  const h = $("#crHint"); if(h) h.innerHTML = "";
+  setTimeout(()=>{
+    const info = $("#crInfo"); if(!info) return;
+    const big = p.pr >= 1500;
+    const more = S.money >= CLAW_FEE;
+    info.innerHTML = '<div class="cr-tag" style="background:linear-gradient(135deg,'+t.col+','+t.col2+')">'+t.tag+'</div>'
+     +'<h3 style="text-align:center;margin:6px 0 2px">'+esc(p.nm)+' 당첨!</h3>'
+     +'<div class="cr-pr">'+comma(p.pr)+'원짜리!</div>'
+     +'<p class="sub" style="text-align:center;margin:4px 0 6px">'+esc(p.d)+'<br>영수증에 담겼어. 부모님께 보여 드리면 진짜로 받을 수 있어!</p>'
+     +(R.isNew ? '<div class="cr-new">🆕 도감에 새로 모았어! ('+Object.keys(clawDex()).filter(k=>CLAW_PRIZES.some(x=>x.id===k)).length+' / '+CLAW_PRIZES.length+')</div>' : '')
+     +'<div class="btnrow" style="margin-top:10px">'+(more?'<button class="btn yellow" onclick="clawAgain()">한 번 더! 🦾</button>':'')+'<button class="btn ghost" onclick="closeModal()">그만 뽑기</button></div>';
+    confetti(); if(big){ setTimeout(confetti, 500); }
+    if(p.pr >= 2000){ [523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,i*.11,.25,"triangle",.1)); setTimeout(confetti, 1000); }
+    else if(p.pr >= 1500){ [659,784,988,1319].forEach((f,i)=>tone(f,i*.1,.2,"triangle",.1)); }
+    else Sfx.tada();
+  }, p.gift ? 900 : 600);
+  CLAWR.taps = 3;
+}
+function clawAgain(){ CLAWR = null; closeModal(); askClaw(); }
 function askBuy(id){
   const it = ITEMS.find(x=>x.id===id);
   if(!it || S.money < it.pr) return;
@@ -3414,7 +3811,7 @@ function renderAdmin(msg){
   });
   $("#scr-admin").innerHTML =
    '<h2 class="sec">🛠 우리 집 상점 꾸미기 <span class="sub" style="font-size:12px">(부모 모드)</span></h2>'
-   +'<div class="card"><p class="sub" style="font-size:13px;margin-bottom:8px">여기서 고친 상점은 <b>'+esc((SESSION&&SESSION.uid)||"이 계정")+' 계정에만</b> 보여요. 다른 집 상점은 안 바뀝니다.<br>순서: 이모지 · 이름 · 가격(원) · 분류.<br>분류를 새로 적으면(예: 문구류) 상점에 그 칸이 자동으로 생겨요.<br>3,000원 이하 상품은 인형뽑기 경품에도 자동으로 들어가요.</p>'
+   +'<div class="card"><p class="sub" style="font-size:13px;margin-bottom:8px">여기서 고친 상점은 <b>'+esc((SESSION&&SESSION.uid)||"이 계정")+' 계정에만</b> 보여요. 다른 집 상점은 안 바뀝니다.<br>순서: 이모지 · 이름 · 가격(원) · 분류.<br>분류를 새로 적으면(예: 문구류) 상점에 그 칸이 자동으로 생겨요.<br>인형뽑기 경품은 상점과 따로 정해진 뽑기 전용 목록이에요(700~2,000원).</p>'
    + rows
    +'<div class="btnrow" style="margin-top:12px"><button class="btn ghost sm" onclick="admAdd()">+ 상품 추가</button>'
    +'<button class="btn sm" onclick="admSave()">💾 우리 집 상점으로 저장</button></div>'
@@ -7001,7 +7398,7 @@ function ppHomeLine(){
 /* ═══════════ 모달 · 설정 ═══════════ */
 function openModal(html){ $("#modalBox").innerHTML = html; $("#modalBg").classList.add("on"); }
 function closeModal(){ $("#modalBg").classList.remove("on"); }
-$("#modalBg").addEventListener("click", e=>{ if(e.target.id==="modalBg") closeModal(); });
+$("#modalBg").addEventListener("click", e=>{ if(e.target.id==="modalBg" && !CLAWG) closeModal(); });  /* 인형뽑기 기계가 도는 중엔 바깥 눌러도 안 닫힘 */
 
 let VLIST = [];
 function openSettings(){
