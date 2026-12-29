@@ -438,6 +438,11 @@ auth(로그인) / welcome / place(레벨테스트) / home / learn / quiz / store
   형식 `{kind:"ecvs-song", v:1, nm, by, lyr, t, rate, fn, mime, audio:base64}`. 넣으면 위와 같은 기기 저장소에만 저장, 이미 노래가 있으면 모달로 묻고 바꾼다. 박자 개수가 가사 줄 수와 다르면 박자만 비운다.
   내보내기 파일 이름은 영어 `song-pack-YYYYMMDD.json`(한글 이름은 기기에 따라 「download」로 바뀜). 터치 기기는 공유 시트, 아니면 내려받기. 파일 고르는 칸은 `accept` 를 안 둔다(아이폰 파일 앱에서 회색으로 막히지 않게).
   **꾸러미 파일을 저장소·공개 주소에 올리지 말 것.** 시험: 프로젝트 파일 `tests/song-pack.test.js`(24개).
+- **☁️ 가족 노래 자동 받기** (2026-12-29 대표 「니가 자동으로 들어가게 해 줘」): 꾸러미는 대표의 **비공개 구글 드라이브**에만 둔다(링크 공유 없음).
+  서버 `songget` 이 로그인 열쇠(`auth_`) + 허용 아이디(Code.gs `SONG_IDS`·`ADMIN_IDS`)를 확인한 뒤에만 보낸다. 앱은 로그인 부팅 2.5초 뒤 `sgSync()` 로 한 번 확인,
+  판 번호 `ts` 가 같으면 파일을 안 받는다(기기 기록 localStorage `ecvs-song-srv` = {ts, fn, t}).
+  **덮어쓰지 않는다**: 그 기기에 직접 넣은 노래, 또는 받은 노래라도 그 기기에서 박자를 고쳤으면 그대로. 대표(관리자)가 꾸러미를 넣거나·음원을 바꾸거나·박자를 다 맞추면 `sgPush()` → `songput` 으로 새 판을 올린다(옛 판 파일은 휴지통, 처음 넣은 `SONG_FILE_ID` 는 안 건드림).
+  시험: 프로젝트 파일 `tests/song-sync.test.js`(가짜 서버, 15개) · 서버 흉내 `private/server/` 의 Code.gs 를 node 로 돌린 12개.
 - 영머니 없음(공부했는지 앱이 확인할 길이 없다). `go()` 가 `sgStop()` 으로 노래를 멈춘다.
 - 시험: 프로젝트 파일 `tests/song-demo.test.js`(체험 19개) · `tests/song-tidy.test.js`(정리·구간 제목·크게/흐리게 13개) · `tests/song.test.js`(직접 만든 사인파 소리 — 4분 long.mp3·3초 short.mp3·소리 아닌 bad.mp3 를 ffmpeg 로 `tests/song-audio/` 에. 28개, 인자: 포트 · 소리 폴더). 시험 가사는 직접 지은 문장만.
 
@@ -499,7 +504,8 @@ index.html · quest.html · 구글 글꼴을 캐시한다.
 
 ## 서버(Code.gs) 연동
 
-액션: `signup | login | load | save | tts | items | saveitems`
+액션: `signup | login | load | save | tts | items | saveitems | qload | qsave | songget | songput`
+- **Code.gs 는 공개 저장소에 두지 않는다**(2026-12-29 실수로 올라갔다가 대표 지시로 내림, `.gitignore` 에 넣음 — 지난 기록 커밋 65ba673 에는 남아 있다). 최신 사본은 프로젝트 파일 `private/server/Code.gs`.
 - `items`: 상점 목록 읽기(인증 불필요). '상점' 탭이 비어 있으면 `items:null` → 앱은 내장 기본값 사용.
 - `saveitems`: 관리자만 상점 목록 저장. 관리자는 Code.gs 상단 `ADMIN_IDS` 배열의 아이디.
   login/signup 응답에 `admin:true`가 실리고, 프론트는 설정 모달에 [상점 관리] 버튼을 노출한다.
