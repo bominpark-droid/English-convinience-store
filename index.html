@@ -251,7 +251,12 @@ h2.sec{font-size:20px;margin:6px 2px 12px;display:flex;align-items:center;gap:8p
 .minibtn{font-family:inherit;font-size:14px;border:2px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;cursor:pointer;color:var(--sub)}
 .minibtn.on{background:var(--green);border-color:var(--green-dk);color:#fff}
 .sgl{padding:9px 12px;border-radius:10px;font-size:16.5px;line-height:1.5;cursor:pointer;word-break:keep-all;transition:background .2s}
-.sgl.on{background:#FFE58A;font-weight:bold;transform:scale(1.02)}
+.sgl.on{background:#FFE58A;font-weight:bold}
+.sgh{font-size:13px;color:var(--sub);padding:6px 12px 2px;letter-spacing:.5px}
+.sgg{height:12px}
+#sgLyr.dim .sgl{opacity:.38}
+#sgLyr.dim .sgl.nx{opacity:.72}
+#sgLyr.dim .sgl.on{opacity:1;font-size:21px;padding:12px 12px}
 .sgl.lp{outline:2px dashed var(--yellow-dk)}
 #ppBox.ppbig{position:fixed;inset:0;z-index:9000;background:#000;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #ppBox.ppbig #ppFrame{width:min(100vw, calc((100vh - 64px) * 16 / 9)) !important;border-radius:0 !important}
@@ -673,7 +678,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026122903;
+const APP_VER = 2026122904;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -6562,7 +6567,45 @@ function sgLoad(){
   return o;
 }
 function sgSave(){ if(!SG) return; const d = SG.d; try{ localStorage.setItem(SONG_KEY, JSON.stringify({nm:d.nm, lyr:d.lyr, fn:d.fn, fsz:d.fsz, t:d.t, rate:d.rate})); }catch(e){} }
-function sgLines(){ return (SG && SG.d.lyr || "").split(/\r?\n/).map(s=>s.trim()).filter(Boolean); }
+/* 가사 줄 종류: 한 줄 전체가 괄호인 줄((Intro)·(부르는 사람))은 구간 제목 — 부르는 줄이 아니라 박자 맞추기에서 건너뛴다.
+   빈 줄은 문단 간격. 줄 안에 든 괄호(「…? (네!)」)는 그냥 부르는 줄. */
+const SG_HEAD_RE = /^[(\[（【][^()\[\]（）【】]*[)\]）】]$/;
+function sgRows(){
+  const out = []; let k = 0;
+  (SG && SG.d.lyr || "").split(/\r?\n/).forEach(raw=>{
+    const s = raw.trim();
+    if(!s){ if(out.length && out[out.length-1].ty !== "gap") out.push({ty:"gap"}); return; }
+    if(SG_HEAD_RE.test(s)) out.push({ty:"head", s:s});
+    else out.push({ty:"line", s:s, k:k++});
+  });
+  while(out.length && out[out.length-1].ty === "gap") out.pop();
+  return out;
+}
+function sgLines(){ return sgRows().filter(r=>r.ty==="line").map(r=>r.s); }
+function sgHeadOf(k){ let h = ""; for(const r of sgRows()){ if(r.ty==="head") h = r.s; else if(r.ty==="line" && r.k===k) return h; } return ""; }
+/* 🧹 붙여넣은 가사 정리 (대표 「가사 보기 좋게」) — 글자는 안 바꾸고 줄만 다듬는다:
+   앞뒤 공백·여러 칸 공백 → 한 칸, 빈 줄 여러 개 → 하나(문단 간격), 처음·끝 빈 줄 빼기, 폰 화면에 너무 긴 줄(한글 2칸·영어 1칸으로 SG_LINE_W 넘으면)은 가운데 가까운 띄어쓰기에서 나눈다. */
+const SG_LINE_W = 48;   /* 크게 켠 줄이 폰에서 두 줄 안쪽에 들어가는 정도 */
+function sgW(s){ let w = 0; for(const ch of s) w += /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3\u3000-\u303f\uff00-\uffef\u4e00-\u9fff]/.test(ch) ? 2 : 1; return w; }
+function sgSplit(line){
+  if(sgW(line) <= SG_LINE_W) return [line];
+  const sp = []; for(let i=0;i<line.length;i++) if(line[i]===" ") sp.push(i);
+  if(!sp.length) return [line];
+  const half = sgW(line) / 2; let best = sp[0], bd = 1e9;
+  sp.forEach(i=>{ const d = Math.abs(sgW(line.slice(0,i)) - half); if(d < bd){ bd = d; best = i; } });
+  return sgSplit(line.slice(0,best).trim()).concat(sgSplit(line.slice(best+1).trim()));
+}
+function sgTidy(text){
+  const out = [];
+  String(text||"").replace(/\r/g,"").split("\n").forEach(l=>{
+    l = l.replace(/[ \t\u00a0\u3000]+/g," ").trim();
+    if(!l){ if(out.length && out[out.length-1] !== "") out.push(""); return; }
+    (SG_HEAD_RE.test(l) ? [l] : sgSplit(l)).forEach(x=>out.push(x));
+  });
+  while(out.length && out[out.length-1] === "") out.pop();
+  return out.join("\n");
+}
+function sgTidyBtn(){ const t = $("#sgText"); if(!t) return; t.value = sgTidy(t.value); const n = t.value.split("\n").filter(l=>l && !SG_HEAD_RE.test(l)).length; tapToast("🧹 부르는 줄 "+n+"개로 정리했어"); }
 function sgTimed(){ const L = sgLines(); return L.length > 0 && SG.d.t.length === L.length && SG.d.t.every(x=>typeof x==="number"); }
 function sgFmt(t){ t = Math.max(0, Math.floor(t||0)); return Math.floor(t/60)+":"+String(t%60).padStart(2,"0"); }
 function sgStop(){
@@ -6628,8 +6671,10 @@ function sgHi(){
   document.querySelectorAll("#sgLyr .sgl").forEach((el, k)=>{
     el.classList.toggle("on", k === SG.cur);
     el.classList.toggle("lp", k === SG.loop);
+    el.classList.toggle("nx", SG.cur >= 0 && (k === SG.cur + 1 || k === SG.cur - 1));
   });
   const box = $("#sgLyr"), el = box && box.querySelector(".sgl.on");
+  if(box) box.classList.toggle("dim", SG.cur >= 0 && sgTimed());   /* 지금 줄은 크게, 앞뒤 줄은 조금 흐리게, 나머지는 더 흐리게 */
   if(box && el) box.scrollTop = Math.max(0, el.offsetTop - box.offsetTop - box.clientHeight / 2 + el.clientHeight / 2);
 }
 function sgLine(k){
@@ -6675,7 +6720,8 @@ function sgPickFile(inp){
 }
 function sgEditSave(){
   if(!SG) return;
-  const lyr = $("#sgText").value || "", oldN = sgLines().length;
+  const raw = $("#sgText").value || "", oldN = sgLines().length;
+  const lyr = raw === SG.d.lyr ? raw : sgTidy(raw);   /* 안 고쳤으면 그대로 — 저장해 둔 가사·박자 보호 */
   const f = SG.pick;
   if(!f && !SG.d.fn){ tapToast("🎵 음원 파일을 먼저 골라 줘"); return; }
   SG.d.lyr = lyr;
@@ -6705,7 +6751,8 @@ function renderSong(){
       +'<label class="btn sm ghost" style="display:block;text-align:center;margin-top:6px;cursor:pointer">📂 음원 파일 고르기'
       +'<input type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.mp4" onchange="sgPickFile(this)" style="display:none"></label>'
       +'<div id="sgFileNm" class="sub" style="font-size:13px;margin-top:6px">'+(d.fn ? "지금: "+esc(d.fn) : "아직 없어")+'</div>'
-      +'<div style="margin-top:12px"><b>✏️ 가사</b> — <b>한 줄씩</b> 붙여넣어 줘. 끊어 부르는 곳마다 줄을 바꾸면 좋아.</div>'
+      +'<div style="margin-top:12px;display:flex;align-items:center;gap:8px"><div style="flex:1"><b>✏️ 가사</b> — 통째로 붙여넣어 줘. 저장할 때 보기 좋게 정리돼.</div>'
+      +'<button class="minibtn" onclick="sgTidyBtn()">🧹 정리</button></div>'
       +'<textarea id="sgText" rows="10" style="width:100%;margin-top:6px;font-family:inherit;font-size:15px;border:2px solid var(--line);border-radius:12px;padding:10px;box-sizing:border-box" placeholder="여기에 가사를 붙여넣어 줘">'+esc(d.lyr)+'</textarea>'
       +'<div class="sub" style="font-size:12.5px;margin-top:6px">🔒 음원과 가사는 이 기기 안에만 저장돼. 서버나 다른 기기로 안 가.<br>음원을 바꾸거나 가사 줄 수가 바뀌면 박자는 다시 맞춰야 해.</div>'
       +'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm ghost" style="flex:1" onclick="sgEditCancel()">취소</button><button class="btn sm" id="sgSaveBtn" style="flex:2" onclick="sgEditSave()">💾 저장</button></div></div>';
@@ -6732,7 +6779,7 @@ function renderSongBody(){
     const nx = L[SG.tap];
     h += '<div class="card" style="background:#FFF4D6;border:2px solid var(--yellow-dk);font-size:14px;line-height:1.7;word-break:keep-all;margin-top:10px">'
       +'<b>⏱️ 박자 맞추기</b> ('+SG.tap+' / '+L.length+')<br>노래를 틀고, 아래 줄을 <b>부르기 시작할 때</b> 큰 단추를 눌러 줘. 🐢 0.5배로 하면 쉬워.</div>'
-      +'<div class="card" style="text-align:center;font-size:18px;min-height:52px">'+(nx ? esc(nx) : "끝!")+'</div>'
+      +'<div class="card" style="text-align:center;font-size:18px;min-height:52px">'+(nx && sgHeadOf(SG.tap) ? '<div class="sub" style="font-size:13px">'+esc(sgHeadOf(SG.tap))+'</div>' : '')+(nx ? esc(nx) : "끝!")+'</div>'
       +'<button class="btn yellow" style="font-size:20px;padding:18px" onclick="sgTapLine()">👆 지금 이 줄!</button>'
       +'<div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm ghost" style="flex:1" onclick="sgTapUndo()">↩️ 한 줄 취소</button><button class="btn sm ghost" style="flex:1" onclick="sgTimeCancel()">그만</button></div>';
   } else {
@@ -6743,7 +6790,7 @@ function renderSongBody(){
       +'<button class="minibtn" onclick="sgEdit()">✏️ 가사·음원</button></div>';
     if(!timed) h += '<div class="sub" style="font-size:12.5px;margin:0 4px 6px">⏱️ 박자를 한 번 맞추면 지금 부르는 줄이 노랗게 빛나고, 줄을 누르면 그 자리로 가.</div>';
     h += '<div id="sgLyr" style="max-height:52vh;overflow-y:auto;border:2px solid var(--line);border-radius:14px;padding:6px;background:#fff">'
-      + L.map((s,k)=>'<div class="sgl" onclick="sgLine('+k+')">'+esc(s)+'</div>').join('') + '</div>';
+      + sgRows().map(r=>r.ty==="gap" ? '<div class="sgg"></div>' : r.ty==="head" ? '<div class="sgh">'+esc(r.s)+'</div>' : '<div class="sgl" onclick="sgLine('+r.k+')">'+esc(r.s)+'</div>').join('') + '</div>';
   }
   el.innerHTML = h;
   if(SG.mode === "view") sgHi();
