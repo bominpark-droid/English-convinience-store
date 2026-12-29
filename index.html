@@ -687,7 +687,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026122908;
+const APP_VER = 2026122909;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -736,8 +736,9 @@ const Store = {
   _t:null,
   save(st){
     memState = st;
-    clearTimeout(this._t);
+    clearTimeout(this._t); this._pend = true;
     this._t = setTimeout(async ()=>{
+      this._pend = false;
       st.savedAt = Date.now();
       const json = JSON.stringify(st);
       try{ localStorage.setItem(storeKey(), json); }catch(e){}
@@ -780,7 +781,7 @@ let timeT = null;
 function startTimeTracker(){
   if(timeT) return;
   timeT = setInterval(()=>{
-    if(document.visibilityState==="visible" && S && S.placed){ dst().min += 0.5; save(); }
+    if(document.visibilityState==="visible" && S && S.placed && !PULLING){ dst().min += 0.5; save(); }   /* PULLING: 서버 것 받아 오는 중엔 옛 상태로 덮어쓰지 않게 */
   }, 30000);
 }
 
@@ -1775,6 +1776,7 @@ function defaultState(){ return {
   bee:null,     /* 🐝 스펠링 비 기록 {miss, done, best, day} — beeSt() 가 채운다 */
   peppa:null,   /* 🐷 페파피그 하루 한 편 {c:문장 상자, e:에피소드, wb:본 초, d:오늘} — ppSt() 가 채운다 */
   ppin:"",      /* 부모 잠금번호 4자리 */
+  moneyAdj:[],  /* 💰 부모가 영머니를 손으로 고친 기록 [{d, at, from, to, why}] 최신이 앞 */
   maxDay:"",    /* 지금까지 본 가장 늦은 날짜 — clockOK() 날짜 되돌리기 막기 */
   srsV:0,       /* 졸업 기준 판 번호 — migrateSRS() 가 SRS_V 로 올린다 */
   learned:{},   /* word -> {lv, box, next, date} */
@@ -3856,6 +3858,91 @@ function askPinChange(){
    +'<div class="qfeed" id="ppFeed"></div>'
    +'<div class="btnrow"><button class="btn sm" onclick="doParentSet()">바꾸기</button>'
    +'<button class="btn ghost sm" onclick="openSettings()">취소</button></div>');
+}
+
+/* ═══════════ 💰 영머니 고치기 (부모 모드에서만, 2026-12-29 대표 지시 「손해 본 게 있어서 돈을 조금 바꿔 줘야 돼」) ═══════════
+   - 더 주기 / 빼기 / 이 금액으로 맞추기. 0원 밑으로는 안 내려간다. 한 번에 바꿀 수 있는 폭 MADJ_MAX.
+   - 돈은 원래 addMoney/grant 로만 주지만, 이건 부모가 손으로 고치는 길이라 parentMoneyApply 하나로 따로 둔다
+     (clockOK 날짜 막기·하루 1회 장부와 상관없이 부모 뜻대로). 부모 모드가 아니면 아무것도 안 바뀐다.
+   - 더 준 만큼은 「모은 영머니」(S.earned)에도 더한다. 뺀 건 S.earned 를 안 줄인다(이미 번 기록은 그대로).
+   - 기록: S.moneyAdj 맨 앞에 {d 날짜, at 시각, from, to, why} 최근 MADJ_KEEP 개 + 서버 이벤트 "madj". */
+const MADJ_MAX = 100000, MADJ_KEEP = 30;
+let MADJ = {mode:"add"};
+function moneyAdj(){
+  if(!isParent()) return;
+  if(!Array.isArray(S.moneyAdj)) S.moneyAdj = [];
+  const m = MADJ.mode;
+  const tab = (k, t)=>'<button class="minibtn '+(m===k?"on":"")+'" onclick="madjMode(\''+k+'\')">'+t+'</button>';
+  const chips = (m==="set" ? [] : [100, 500, 1000, 2000]).map(n=>'<button class="minibtn" onclick="madjChip('+n+')">'+comma(n)+'</button>').join("");
+  const hist = S.moneyAdj.slice(0, 5).map(a=>'<div style="font-size:12.5px;padding:3px 0;border-bottom:1px dashed var(--line)">'
+     +esc(a.d)+' · '+comma(a.from)+' → <b>'+comma(a.to)+'원</b> ('+(a.to>=a.from?"+":"")+comma(a.to-a.from)+')'+(a.why?' · '+esc(a.why):'')+'</div>').join("");
+  openModal('<h3>💰 영머니 고치기 <span class="sub" style="font-size:12px">(부모 모드)</span></h3>'
+   +'<p class="sub" style="font-size:13.5px;margin:6px 0 10px">지금 '+esc(S.name||"아이")+'의 영머니 <b style="font-size:17px;color:var(--ink)">'+comma(S.money)+'원</b></p>'
+   +'<div class="mini" style="display:flex;gap:6px;margin-bottom:10px">'+tab("add","➕ 더 주기")+tab("sub","➖ 빼기")+tab("set","🎯 금액 맞추기")+'</div>'
+   +'<input type="text" id="madjN" inputmode="numeric" autocomplete="off" placeholder="'+(m==="set"?"바꿀 잔액 (원)":"금액 (원)")+'" oninput="madjPrev()" style="margin-bottom:8px">'
+   +(chips ? '<div class="mini" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+chips+'</div>' : '')
+   +'<input type="text" id="madjWhy" maxlength="40" autocomplete="off" placeholder="이유 (안 써도 돼요 · 예: 앱 오류로 못 받은 돈)" style="margin-bottom:8px">'
+   +'<div class="qfeed" id="madjFeed" style="min-height:22px"></div>'
+   +'<div class="btnrow"><button class="btn sm" onclick="madjAsk()">바꾸기</button>'
+   +'<button class="btn ghost sm" onclick="openSettings()">← 설정으로</button></div>'
+   +'<div class="card" style="margin-top:12px;padding:10px 12px;font-size:12.5px;line-height:1.6;background:#FFF8E1">'
+   +'📱 <b>아이 기기에서 바로 고치는 게 가장 확실해요.</b><br>'
+   +'다른 기기에서 고쳤다면: 아이 기기 앱이 <b>홈 화면</b>에 있을 때 나갔다 들어오면 바뀐 금액을 받아 와요. '
+   +'아이가 <b>공부하는 중</b>에 다른 기기에서 고치면, 아이 기기가 옛 금액으로 다시 저장해서 고친 게 없어질 수 있어요.</div>'
+   +(hist ? '<div style="margin-top:12px"><b style="font-size:13px">최근 고친 기록</b>'+hist+'</div>' : ''));
+  setTimeout(()=>{ const el=$("#madjN"); if(el) el.focus(); }, 60);
+}
+function madjMode(k){ MADJ.mode = k; moneyAdj(); }
+function madjChip(n){
+  const el = $("#madjN"); if(!el) return;
+  el.value = String((madjNum(el.value)||0) + n); madjPrev();
+}
+function madjNum(v){ const s = String(v||"").replace(/[,\s원]/g,""); return /^\d+$/.test(s) ? Number(s) : null; }
+/* 바꾼 뒤 잔액 — 틀린 값이면 null */
+function madjTarget(){
+  const n = madjNum(($("#madjN")||{}).value);
+  if(n===null || n > MADJ_MAX*10) return null;
+  const to = MADJ.mode==="add" ? S.money + n : MADJ.mode==="sub" ? Math.max(0, S.money - n) : n;
+  if(Math.abs(to - S.money) > MADJ_MAX) return null;
+  return to;
+}
+function madjPrev(){
+  const f = $("#madjFeed"); if(!f) return;
+  const raw = (($("#madjN")||{}).value||"").trim();
+  if(!raw){ f.innerHTML = ""; return; }
+  const to = madjTarget();
+  if(to===null){ f.innerHTML = '<span class="oops">숫자만 넣어 주세요 (한 번에 '+comma(MADJ_MAX)+'원까지 바꿀 수 있어요)</span>'; return; }
+  f.innerHTML = comma(S.money)+'원 → <b>'+comma(to)+'원</b>'+(MADJ.mode==="sub" && to===0 ? ' (0원 밑으로는 안 내려가요)' : '');
+}
+function madjAsk(){
+  if(!isParent()) return;
+  const to = madjTarget(), f = $("#madjFeed");
+  if(to===null){ madjPrev(); if(f && !f.innerHTML) f.innerHTML = '<span class="oops">금액을 넣어 주세요.</span>'; return; }
+  if(to===S.money){ if(f) f.innerHTML = '<span class="oops">지금 금액과 같아요.</span>'; return; }
+  MADJ.to = to; MADJ.why = (($("#madjWhy")||{}).value||"").trim().slice(0, 40);
+  const dv = to - S.money;
+  openModal('<div class="center"><div class="bigemo">💰</div><h3 style="text-align:center">영머니를 바꿀까요?</h3>'
+   +'<p class="sub" style="text-align:center;margin:8px 0 16px;font-size:15px">'+comma(S.money)+'원 → <b style="color:var(--ink)">'+comma(to)+'원</b><br>('+(dv>0?"+":"")+comma(dv)+'원)'
+   +(MADJ.why ? '<br><span style="font-size:13px">이유: '+esc(MADJ.why)+'</span>' : '')+'</p>'
+   +'<div class="btnrow"><button class="btn sm" onclick="parentMoneyApply()">네, 바꿔요</button>'
+   +'<button class="btn ghost sm" onclick="moneyAdj()">다시 고치기</button></div></div>');
+}
+function parentMoneyApply(){
+  if(!isParent() || typeof MADJ.to!=="number") { closeModal(); return; }
+  const from = S.money, to = Math.max(0, Math.round(MADJ.to)), why = MADJ.why || "";
+  MADJ.to = null;
+  if(to===from){ moneyAdj(); return; }
+  S.money = to;
+  if(to > from) S.earned = (S.earned||0) + (to - from);
+  if(!Array.isArray(S.moneyAdj)) S.moneyAdj = [];
+  const now = new Date();
+  S.moneyAdj.unshift({d:todayStr(now), at:now.getTime(), from, to, why});
+  if(S.moneyAdj.length > MADJ_KEEP) S.moneyAdj.length = MADJ_KEEP;
+  logEv("madj", {from, to, dv:to-from, why});
+  updateMoney(); bumpMoney(); save();
+  openModal('<div class="center"><div class="bigemo">✅</div><h3 style="text-align:center">바꿨어요!</h3>'
+   +'<p class="sub" style="text-align:center;margin:8px 0 16px;font-size:15px">지금 영머니 <b style="color:var(--ink)">'+comma(to)+'원</b></p>'
+   +'<button class="btn" onclick="openSettings()">← 설정으로</button></div>');
 }
 
 /* ═══════════ 우리 집 상점 꾸미기 (부모 모드에서만) ═══════════ */
@@ -7932,6 +8019,7 @@ function openSettings(){
    +'<div class="setrow"><span>효과음</span><button class="minibtn '+(S.mute?"":"on")+'" onclick="toggleMute()">'+(S.mute?"꺼짐":"켜짐")+'</button></div>'
    +(isParent() ? '<div class="setrow"><span>🏫 학교 단어 관리</span><button class="minibtn" onclick="closeModal();scEdit()">열기</button></div>' : '')
    +(isParent() ? '<div class="setrow"><span>레벨 테스트 다시 보기</span><button class="minibtn" onclick="closeModal();startPlacement()">시작</button></div>' : '')
+   +(isParent() ? '<div class="setrow"><span>💰 영머니 고치기</span><button class="minibtn" onclick="moneyAdj()">열기</button></div>' : '')
    +(isParent() ? '<div class="setrow"><span>🛠 우리 집 상점 꾸미기</span><button class="minibtn" onclick="closeModal();openAdmin()">열기</button></div>' : '')
    +(isParent() ? '<div class="setrow"><span>📊 인형뽑기 시뮬레이션 · 🕹️ 연습</span><button class="minibtn" onclick="clawSim()">열기</button></div>' : '')
    +(isParent()
@@ -8158,8 +8246,31 @@ document.addEventListener("visibilitychange", function(){
     /* 아이폰: 앱을 내렸다 올리면 기기 음성 줄이 「말하는 중」으로 멈춰 있을 때가 있다 → 비워 둔다 (2026-11-05) */
     try{ if(!(MIDAU && !MIDAU.paused) && (speechSynthesis.speaking || speechSynthesis.pending)){ sndLog("앱 돌아옴: 멈춘 음성 줄 비움"); speechSynthesis.cancel(); } }catch(e){}
     checkNewVer();
+    srvPull();
   }
 });
+/* 다른 기기에서 바뀐 것 받아 오기 (2026-12-29 — 부모가 다른 기기에서 💰 영머니를 고쳤을 때)
+   앱이 다시 보일 때, 홈 화면이고 창이 안 떠 있고 저장할 게 안 남았을 때만 서버 것을 본다.
+   서버 저장 시각이 이 기기 것보다 늦으면 새로 읽는다(Store.load 가 늦은 쪽을 고르므로 서버 것이 들어온다).
+   공부 중에는 안 한다 — 하던 걸 날리면 안 되니까. */
+let pullAt = 0, PULLING = false;
+async function srvPull(){
+  if(!SESSION || !S || navigator.onLine===false || location.protocol.indexOf("http")!==0) return;
+  if(Date.now()-pullAt < 20000) return;
+  const safe = ()=>{ const on = document.querySelector(".screen.on"); return on && on.id==="scr-home" && !$("#modalBg").classList.contains("on") && !Store._pend; };
+  if(!safe()) return;
+  pullAt = Date.now();
+  let srv = null;
+  PULLING = true;
+  try{ const j = await api("load", {uid:SESSION.uid, token:SESSION.token}, 8000); srv = j.state || null; }catch(e){}
+  PULLING = false;
+  if(!srv || !((srv.savedAt||0) > (S.savedAt||0) + 1000) || !safe()) return;
+  let tried = "";
+  try{ tried = sessionStorage.getItem("ecvs-pull-try") || ""; }catch(e){}
+  if(tried===String(srv.savedAt)) return;   /* 같은 판으로 두 번 새로 읽지 않는다 */
+  try{ sessionStorage.setItem("ecvs-pull-try", String(srv.savedAt)); }catch(e){}
+  location.reload();
+}
 window.addEventListener("pageshow", function(e){ if(e.persisted) checkNewVer(); });
 window.addEventListener("load", function(){ setTimeout(checkNewVer, 5000); });   /* 인터넷이 느려 저장해 둔 옛 판이 열렸을 때 */
 window.addEventListener("online",  function(){ updateSyncDot(); if(SESSION) flushServer(); });
