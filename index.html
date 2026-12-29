@@ -250,6 +250,9 @@ h2.sec{font-size:20px;margin:6px 2px 12px;display:flex;align-items:center;gap:8p
 .setrow .mini{display:flex;gap:6px}
 .minibtn{font-family:inherit;font-size:14px;border:2px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;cursor:pointer;color:var(--sub)}
 .minibtn.on{background:var(--green);border-color:var(--green-dk);color:#fff}
+.sgl{padding:9px 12px;border-radius:10px;font-size:16.5px;line-height:1.5;cursor:pointer;word-break:keep-all;transition:background .2s}
+.sgl.on{background:#FFE58A;font-weight:bold;transform:scale(1.02)}
+.sgl.lp{outline:2px dashed var(--yellow-dk)}
 #ppBox.ppbig{position:fixed;inset:0;z-index:9000;background:#000;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #ppBox.ppbig #ppFrame{width:min(100vw, calc((100vh - 64px) * 16 / 9)) !important;border-radius:0 !important}
 #ppBox.ppbig .ppctl{width:min(100vw, calc((100vh - 64px) * 16 / 9));margin-top:6px !important;padding:0 6px}
@@ -546,6 +549,7 @@ nav button.on .ni{transform:scale(1.12)}
     <div class="screen" id="scr-mid"></div>
     <div class="screen" id="scr-bee"></div>
     <div class="screen" id="scr-peppa"></div>
+    <div class="screen" id="scr-song"></div>
     <div class="screen" id="scr-arcade"></div>
   </main>
   <nav id="nav">
@@ -669,7 +673,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026122901;
+const APP_VER = 2026122902;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -1928,7 +1932,7 @@ function levelUpCheck(){
 function show(id){
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
   $("#scr-"+id).classList.add("on");
-  const tab = (id==="auth"||id==="welcome"||id==="place"||id==="learn"||id==="quiz"||id==="school"||id==="mid"||id==="bee"||id==="peppa") ? "home" : ((id==="admin"||id==="arcade") ? "store" : id);
+  const tab = (id==="auth"||id==="welcome"||id==="place"||id==="learn"||id==="quiz"||id==="school"||id==="mid"||id==="bee"||id==="peppa"||id==="song") ? "home" : ((id==="admin"||id==="arcade") ? "store" : id);
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on", b.dataset.go===tab));
   window.scrollTo(0,0);
 }
@@ -1936,6 +1940,7 @@ function go(tab){
   try{ sndHelpHide(); }catch(e){}
   try{ beeMicAbort(); }catch(e){}
   try{ ppStop(); }catch(e){}
+  try{ sgStop(); }catch(e){}
   stopListen();
   try{ if(MIDAU) MIDAU.pause(); }catch(e){}
   try{ recStop(); }catch(e){}
@@ -2140,6 +2145,10 @@ function renderHome(){
    +'<span style="font-size:32px">🐷</span><div style="flex:1"><div style="font-size:16px">페파피그 영상 보기</div>'
    +'<div class="sub" style="font-size:13px">영상 보고 배우고 싶은 문장 3개 찾기</div></div>'
    +'<button class="btn sm yellow" style="width:auto" onclick="goPeppa()">가기</button></div>'
+   +'<div class="card" style="display:flex;align-items:center;gap:12px;border:2px solid var(--yellow-dk)">'
+   +'<span style="font-size:32px">🎤</span><div style="flex:1"><div style="font-size:16px">노래로 배우기</div>'
+   +'<div class="sub" style="font-size:13px">맥도날드 랩 · 천천히 듣고 가사 보기</div></div>'
+   +'<button class="btn sm yellow" style="width:auto" onclick="goSong()">가기</button></div>'
    +'<div class="card" style="display:flex;align-items:center;gap:12px;border:2px solid var(--yellow-dk)">'
    +'<span style="font-size:32px">🐝</span><div style="flex:1"><div style="font-size:16px">Spelling Bee</div>'
    +'<div class="sub" style="font-size:13px">대회 단어 100개 · 🎤 실전 대회</div></div>'
@@ -6530,6 +6539,236 @@ function goPeppa(){
     +'<div class="sub" style="font-size:12.5px;margin:2px 4px 10px">누르면 유튜브가 열려. 다 보면 이 앱으로 돌아와 💛</div>'
     + list;
   show("peppa");
+}
+/* ═══ 🎤 노래로 배우기 (2026-12-29 대표 요청 「존박 맥도날드 랩을 1·0.7·0.5배로 가사 띄워 배우게」) — 되돌리지 말 것
+   · 노래를 내려받거나 저장소·앱에 넣지 않는다(저작권). 유튜브 공식 플레이어(IFrame API)를 앱 안에 띄우고 속도만 바꾼다.
+   · 0.7배: 유튜브가 그 영상에 주는 속도 목록(getAvailablePlaybackRates)에 0.7 이 있으면 0.7, 없으면 0.75 — 단추 글자도 실제 속도로.
+   · 가사는 저장소에 옮겨 적지 않는다. 부모가 ✏️ 에서 붙여넣고 이 기기 localStorage(ecvs-song)에만 저장. 서버·S 에 안 넣는다.
+   · ⏱️ 박자 맞추기: 노래를 틀고 줄이 시작될 때마다 단추를 눌러 줄마다 영상 시각(초)을 적는다 → 지금 줄 강조·줄 눌러 그 자리로·🔁 한 줄 반복.
+     시각은 영상 시각이라 속도를 바꿔도 그대로 맞는다.
+   · 기본 영상 = 존박 채널 「존이냐박이냐」(@johnorpark)의 원본(26분 영상 안에 랩이 있음). ✏️ 에서 다른 링크로 바꿀 수 있다.
+   · 유튜브 단추는 끄고(controls:0) 첫 재생 뒤 덮개(#sgShield)로 영상 안 링크를 못 누르게. 멈추면 덮개가 영상을 가린다(추천 줄).
+   · 영머니 없음(공부했는지 앱이 확인할 길이 없다). */
+const SONG_DEF = {yt:"PnaKtFPlKoo", nm:"맥도날드 랩", by:"존박"};
+const SONG_KEY = "ecvs-song";
+let SG = null, SGYT = null, SGT = null;
+function sgLoad(){
+  let d = null; try{ d = JSON.parse(localStorage.getItem(SONG_KEY) || "null"); }catch(e){}
+  if(!d || typeof d !== "object") d = {};
+  return {yt: d.yt || SONG_DEF.yt, nm: d.nm || SONG_DEF.nm, lyr: typeof d.lyr==="string" ? d.lyr : "",
+          t: Array.isArray(d.t) ? d.t : [], rate: [1,0.7,0.5].indexOf(d.rate)>=0 ? d.rate : 1};
+}
+function sgSave(){ if(!SG) return; try{ localStorage.setItem(SONG_KEY, JSON.stringify({yt:SG.d.yt, nm:SG.d.nm, lyr:SG.d.lyr, t:SG.d.t, rate:SG.d.rate})); }catch(e){} }
+function sgLines(){ return (SG && SG.d.lyr || "").split(/\r?\n/).map(s=>s.trim()).filter(Boolean); }
+function sgTimed(){ const L = sgLines(); return L.length > 0 && SG.d.t.length === L.length && SG.d.t.every(x=>typeof x==="number"); }
+function sgYtId(s){
+  s = String(s||"").trim();
+  if(/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  const m = s.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : "";
+}
+function sgFmt(t){ t = Math.max(0, Math.floor(t||0)); return Math.floor(t/60)+":"+String(t%60).padStart(2,"0"); }
+function sgStop(){
+  clearInterval(SGT); SGT = null;
+  try{ if(SGYT && SGYT.destroy) SGYT.destroy(); }catch(e){}
+  SGYT = null;
+}
+function goSong(){
+  stopAudio(); try{ ppStop(); }catch(e){} sgStop();
+  SG = {d:sgLoad(), mode:"view", st:-1, played:0, ready:0, slow:0.75, loop:-1, cur:-1, tap:0, err:""};
+  if(!sgLines().length) SG.mode = "edit";
+  renderSong(); show("song");
+  if(SG.mode !== "edit") sgStart();
+}
+function sgStart(){
+  sgStop(); SG.st = -1; SG.played = 0; SG.ready = 0; SG.err = "";
+  ppYTReady().then(ok=>{
+    if(!SG || !$("#sgPlayer")) return;
+    if(!ok){ SG.err = "load"; sgInfo(); return; }
+    try{
+      SGYT = new YT.Player("sgPlayer", { videoId:SG.d.yt, width:"100%", height:"100%",
+        playerVars:{ playsinline:1, rel:0, controls:0, disablekb:1, fs:0, iv_load_policy:3, modestbranding:1, hl:"ko", origin:location.origin },
+        events:{
+          onReady:function(){ if(!SG) return; SG.ready = 1; sgRates(); sgApplyRate(); sgInfo(); },
+          onStateChange:function(ev){ sgState(ev && ev.data); },
+          onError:function(ev){ if(SG){ SG.err = "play"+(ev&&ev.data!=null?" "+ev.data:""); sgInfo(); } } } });
+    }catch(e){ SG.err = "load"; sgInfo(); return; }
+    clearInterval(SGT); SGT = setInterval(sgTick, 200);
+  });
+}
+/* 유튜브가 주는 속도 목록에 0.7 이 있으면 0.7, 없으면 0.75 */
+function sgRates(){
+  let r = []; try{ r = SGYT.getAvailablePlaybackRates() || []; }catch(e){}
+  SG.slow = r.indexOf(0.7) >= 0 ? 0.7 : 0.75;
+}
+function sgWant(){ return SG.d.rate === 0.7 ? SG.slow : SG.d.rate; }
+function sgApplyRate(){ try{ if(SGYT && SGYT.setPlaybackRate && SGYT.getPlaybackRate() !== sgWant()) SGYT.setPlaybackRate(sgWant()); }catch(e){} }
+function sgRate(r){ if(!SG) return; SG.d.rate = r; sgSave(); sgApplyRate(); sgInfo(); }
+function sgState(s){
+  if(!SG) return; SG.st = s;
+  if(s === 1 || s === 3){ SG.played = 1; sgApplyRate(); }
+  sgShield(); sgInfo();
+}
+function sgShield(){
+  const sh = $("#sgShield"), fr = $("#sgFrame"); if(!sh) return;
+  sh.style.pointerEvents = SG.played ? "auto" : "none";
+  const cover = SG.played && (SG.st === 2 || SG.st === 0);
+  sh.style.background = cover ? "rgba(30,30,30,.92)" : "transparent";
+  sh.innerHTML = cover ? '<div style="color:#fff;font-size:17px;text-align:center;line-height:1.7">'+(SG.st===0 ? "끝! 🎉<br>⏮ 를 눌러 다시" : "⏸ 멈춤<br><span style=\"font-size:13px;color:#ccc\">눌러서 계속</span>")+'</div>' : "";
+  if(fr) fr.style.visibility = SG.st === 0 ? "hidden" : "visible";
+}
+function sgShieldTap(){ if(SG && SG.played) sgPlay(); }
+function sgT(){ try{ return SGYT && SGYT.getCurrentTime ? SGYT.getCurrentTime() || 0 : 0; }catch(e){ return 0; } }
+function sgDur(){ try{ return SGYT && SGYT.getDuration ? SGYT.getDuration() || 0 : 0; }catch(e){ return 0; } }
+function sgSeek(t){ try{ SGYT.seekTo(Math.max(0, t), true); }catch(e){} sgTick(); }
+function sgPlay(){
+  if(!SGYT || !SG.ready) return;
+  try{ if(SG.st === 1 || SG.st === 3) SGYT.pauseVideo(); else { if(SG.st === 0) sgSeek(sgFirst()); SGYT.playVideo(); } }catch(e){}
+}
+function sgFirst(){ return sgTimed() ? Math.max(0, SG.d.t[0] - 1) : 0; }
+function sgBack(){ sgSeek(sgT() - 5); }
+function sgFwd(){ sgSeek(sgT() + 10); }
+function sgRestart(){ SG.loop = -1; sgSeek(sgFirst()); try{ SGYT.playVideo(); }catch(e){} sgInfo(); }
+function sgBar(v){ const d = sgDur(); if(d) sgSeek(d * Number(v) / 1000); }
+function sgIdx(t){ const a = SG.d.t; let i = -1; for(let k=0;k<a.length;k++){ if(typeof a[k]==="number" && a[k] <= t + 0.35) i = k;   /* 0.35초 먼저 켠다 — 줄을 미리 읽게, 줄 눌러 0.3초 앞에서 틀 때도 그 줄이 켜지게 */ else if(typeof a[k]==="number") break; } return i; }
+function sgTick(){
+  if(!SG || !SGYT) return;
+  const t = sgT(), d = sgDur();
+  const tm = $("#sgTime"); if(tm) tm.textContent = sgFmt(t)+" / "+sgFmt(d);
+  const bar = $("#sgBarIn"); if(bar && d && document.activeElement !== bar) bar.value = Math.round(t / d * 1000);
+  if(SG.mode !== "view" || !sgTimed()) return;
+  /* 🔁 한 줄 반복: 다음 줄 시각에 닿으면 그 줄 처음으로 */
+  if(SG.loop >= 0 && (SG.st === 1)){
+    const a = SG.d.t, end = SG.loop + 1 < a.length ? a[SG.loop+1] : Math.min(d || a[SG.loop]+8, a[SG.loop]+8);
+    if(t >= end - 0.05 || t < a[SG.loop] - 1.5){ sgSeek(a[SG.loop] - 0.3); return; }
+  }
+  const i = SG.loop >= 0 ? SG.loop : sgIdx(t);   /* 반복 중엔 그 줄만 켠다 */
+  if(i !== SG.cur){ SG.cur = i; sgHi(); }
+}
+function sgHi(){
+  document.querySelectorAll("#sgLyr .sgl").forEach((el, k)=>{
+    el.classList.toggle("on", k === SG.cur);
+    el.classList.toggle("lp", k === SG.loop);
+  });
+  const box = $("#sgLyr"), el = box && box.querySelector(".sgl.on");
+  if(box && el) box.scrollTop = Math.max(0, el.offsetTop - box.offsetTop - box.clientHeight / 2 + el.clientHeight / 2);
+}
+function sgLine(k){
+  if(!SG) return;
+  if(!sgTimed()){ tapToast("먼저 ⏱️ 박자 맞추기를 해 줘"); return; }
+  sgSeek(SG.d.t[k] - 0.3); try{ SGYT.playVideo(); }catch(e){}
+  if(SG.loop >= 0) SG.loop = k;
+  SG.cur = k; sgHi();
+}
+function sgLoop(){
+  if(!SG || !sgTimed()) { tapToast("먼저 ⏱️ 박자 맞추기를 해 줘"); return; }
+  if(SG.loop >= 0) SG.loop = -1;
+  else { SG.loop = Math.max(0, SG.cur); sgSeek(SG.d.t[SG.loop] - 0.3); try{ SGYT.playVideo(); }catch(e){} }
+  sgHi(); sgInfo();
+}
+/* ⏱️ 박자 맞추기 */
+function sgTimeStart(){ if(!SG) return; SG.mode = "time"; SG.tap = 0; SG.tt = []; SG.loop = -1; renderSongBody(); sgInfo(); }
+function sgTapLine(){
+  if(!SG || SG.mode !== "time") return;
+  if(!(SG.st === 1)){ tapToast("노래를 먼저 틀어 줘 ▶"); return; }
+  const L = sgLines(); if(SG.tap >= L.length) return;
+  SG.tt[SG.tap] = Math.round(sgT() * 100) / 100; SG.tap++;
+  if(SG.tap >= L.length){ SG.d.t = SG.tt.slice(); sgSave(); SG.mode = "view"; SG.cur = -1; tapToast("박자 맞추기 끝! 🎉"); }
+  renderSongBody(); sgInfo();
+}
+function sgTapUndo(){ if(!SG || SG.mode !== "time" || !SG.tap) return; SG.tap--; SG.tt.length = SG.tap; sgSeek((SG.tt[SG.tap-1] || sgFirst()+1) - 1); renderSongBody(); }
+function sgTimeCancel(){ if(!SG) return; SG.mode = "view"; renderSongBody(); sgInfo(); }
+/* ✏️ 가사·링크 넣기 */
+function sgEdit(){ if(!SG) return; SG.mode = "edit"; sgStop(); renderSong(); }
+function sgEditSave(){
+  if(!SG) return;
+  const raw = ($("#sgLink").value || "").trim(), id = raw ? sgYtId(raw) : SONG_DEF.yt;
+  if(!id){ tapToast("유튜브 주소를 못 알아봤어 🤔"); return; }
+  const lyr = $("#sgText").value || "";
+  const oldN = sgLines().length, oldYt = SG.d.yt;
+  SG.d.lyr = lyr; SG.d.yt = id;
+  const n = sgLines().length;
+  if(id !== oldYt || n !== oldN) SG.d.t = [];
+  sgSave();
+  if(!n){ tapToast("가사를 붙여넣어 줘 ✏️"); return; }
+  SG.mode = "view"; SG.cur = -1; SG.loop = -1;
+  renderSong(); sgStart();
+  if(!sgTimed()) tapToast("이제 ⏱️ 박자 맞추기를 한 번 해 줘");
+}
+function sgEditCancel(){ if(!SG) return; if(!sgLines().length){ go("home"); return; } SG.mode = "view"; renderSong(); sgStart(); }
+function renderSong(){
+  const d = SG.d;
+  let h = '<div class="learnhead"><button class="minibtn" onclick="go(\'home\')">← 홈</button><span class="lvbadge">🎤 노래로 배우기</span></div>'
+    +'<h2 class="sec">🍔 '+esc(d.nm)+' <span class="sub" style="font-size:14px">· '+esc(SONG_DEF.by)+'</span></h2>';
+  if(SG.mode === "edit"){
+    h += '<div class="card" style="font-size:14px;line-height:1.7;word-break:keep-all">'
+      +'<b>✏️ 가사 넣기</b> <span class="sub" style="font-size:12.5px">(부모님이 한 번만)</span><br>'
+      +'가사를 <b>한 줄씩</b> 붙여넣어 줘. 노래에서 끊어 부르는 곳마다 줄을 바꾸면 좋아.<br>'
+      +'<span class="sub" style="font-size:12.5px">🔒 가사는 이 기기 안에만 저장돼. 서버나 다른 기기로 안 가.</span>'
+      +'<textarea id="sgText" rows="10" style="width:100%;margin-top:8px;font-family:inherit;font-size:15px;border:2px solid var(--line);border-radius:12px;padding:10px;box-sizing:border-box" placeholder="여기에 가사를 붙여넣어 줘">'+esc(d.lyr)+'</textarea>'
+      +'<div style="margin-top:10px"><b>📺 유튜브 주소</b> <span class="sub" style="font-size:12.5px">(비워 두면 존박 채널 원본 영상)</span></div>'
+      +'<input id="sgLink" value="'+esc(d.yt === SONG_DEF.yt ? "" : "https://youtu.be/"+d.yt)+'" placeholder="https://youtu.be/..." autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%;font-family:inherit;font-size:14px;border:2px solid var(--line);border-radius:12px;padding:10px;box-sizing:border-box">'
+      +'<div class="sub" style="font-size:12.5px;margin-top:6px">가사 줄 수나 영상을 바꾸면 박자는 다시 맞춰야 해.</div>'
+      +'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm ghost" style="flex:1" onclick="sgEditCancel()">취소</button><button class="btn sm" style="flex:2" onclick="sgEditSave()">💾 저장</button></div></div>';
+    $("#scr-song").innerHTML = h; return;
+  }
+  h += '<div id="sgBox" style="position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden">'
+    +'<div id="sgFrame" style="position:absolute;inset:0"><div id="sgPlayer"></div></div>'
+    +'<div id="sgShield" onclick="sgShieldTap()" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none"></div></div>'
+    +'<div class="sub" id="sgInfo" style="font-size:12.5px;margin:6px 4px 0;min-height:18px"></div>'
+    +'<input id="sgBarIn" type="range" min="0" max="1000" value="0" oninput="sgBar(this.value)" style="width:100%;margin:6px 0 2px">'
+    +'<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'
+    +'<button class="btn sm" style="width:auto" id="sgPlayBtn" onclick="sgPlay()">▶</button>'
+    +'<button class="btn sm ghost" style="width:auto" onclick="sgBack()">⏪5초</button>'
+    +'<button class="btn sm ghost" style="width:auto" onclick="sgFwd()">10초⏩</button>'
+    +'<button class="btn sm ghost" style="width:auto" onclick="sgRestart()">⏮</button>'
+    +'<span class="sub" id="sgTime" style="font-size:13px;margin-left:auto">0:00</span></div>'
+    +'<div style="display:flex;gap:6px;margin-top:8px" id="sgRates"></div>'
+    +'<div id="sgBody"></div>';
+  $("#scr-song").innerHTML = h;
+  renderSongBody(); sgInfo();
+}
+function renderSongBody(){
+  const el = $("#sgBody"); if(!el || !SG) return;
+  const L = sgLines(); let h = "";
+  if(SG.mode === "time"){
+    const nx = L[SG.tap];
+    h += '<div class="card" style="background:#FFF4D6;border:2px solid var(--yellow-dk);font-size:14px;line-height:1.7;word-break:keep-all;margin-top:10px">'
+      +'<b>⏱️ 박자 맞추기</b> ('+SG.tap+' / '+L.length+')<br>노래를 틀고, 아래 줄을 <b>부르기 시작할 때</b> 큰 단추를 눌러 줘. 🐢 0.5배로 하면 쉬워.</div>'
+      +'<div class="card" style="text-align:center;font-size:18px;min-height:52px">'+(nx ? esc(nx) : "끝!")+'</div>'
+      +'<button class="btn yellow" style="font-size:20px;padding:18px" onclick="sgTapLine()">👆 지금 이 줄!</button>'
+      +'<div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm ghost" style="flex:1" onclick="sgTapUndo()">↩️ 한 줄 취소</button><button class="btn sm ghost" style="flex:1" onclick="sgTimeCancel()">그만</button></div>';
+  } else {
+    const timed = sgTimed();
+    h += '<div style="display:flex;gap:6px;margin:10px 0 6px;flex-wrap:wrap">'
+      +'<button class="minibtn'+(SG.loop>=0?" on":"")+'" onclick="sgLoop()">🔁 이 줄 반복'+(SG.loop>=0?" 끄기":"")+'</button>'
+      +'<button class="minibtn" onclick="sgTimeStart()">⏱️ 박자 '+(timed?"다시 ":"")+'맞추기</button>'
+      +'<button class="minibtn" onclick="sgEdit()">✏️ 가사</button></div>';
+    if(!timed) h += '<div class="sub" style="font-size:12.5px;margin:0 4px 6px">⏱️ 박자를 한 번 맞추면 지금 부르는 줄이 노랗게 빛나고, 줄을 누르면 그 자리로 가.</div>';
+    h += '<div id="sgLyr" style="max-height:46vh;overflow-y:auto;border:2px solid var(--line);border-radius:14px;padding:6px;background:#fff">'
+      + L.map((s,k)=>'<div class="sgl" onclick="sgLine('+k+')">'+esc(s)+'</div>').join('') + '</div>';
+  }
+  el.innerHTML = h;
+  if(SG.mode === "view") sgHi();
+}
+function sgInfo(){
+  if(!SG) return;
+  const r = $("#sgRates");
+  if(r){
+    const opt = [[1,"1배"],[0.7, SG.ready ? (SG.slow===0.7?"0.7배":"0.75배") : "0.7배"],[0.5,"🐢 0.5배"]];
+    r.innerHTML = opt.map(o=>'<button class="minibtn'+(SG.d.rate===o[0]?" on":"")+'" style="flex:1;font-size:15px" onclick="sgRate('+o[0]+')">'+o[1]+'</button>').join('');
+  }
+  const pb = $("#sgPlayBtn"); if(pb) pb.textContent = (SG.st === 1 || SG.st === 3) ? "⏸" : "▶";
+  const inf = $("#sgInfo");
+  if(inf){
+    let m = "";
+    if(SG.err === "load") m = "😢 유튜브를 못 불러왔어. 인터넷을 확인해 줘.";
+    else if(SG.err) m = '😢 이 영상은 앱 안에서 못 틀어. <a href="https://www.youtube.com/watch?v='+encodeURIComponent(SG.d.yt)+'" target="_blank" rel="noopener">유튜브에서 열기</a> · ✏️ 에서 다른 링크로 바꿔도 돼.';
+    else if(!SG.ready) m = "📺 영상 불러오는 중…";
+    else if(!SG.played) m = "👆 처음 한 번은 영상 가운데 ▶ 를 눌러 줘.";
+    else if(SG.ready && SG.slow === 0.75 && SG.d.rate === 0.7) m = "이 영상은 0.7배가 없어서 가장 가까운 0.75배로 틀어.";
+    inf.innerHTML = m;
+  }
 }
 function goPeppaOld(){
   stopAudio(); ppStop();

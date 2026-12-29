@@ -82,7 +82,7 @@ Code.gs     (Google Apps Script 웹앱)  ← 백엔드
 ## 화면 구조
 
 `<div class="screen" id="scr-XXX">` 단위로 전환하며, `show("XXX")`로 표시한다.
-auth(로그인) / welcome / place(레벨테스트) / home / learn / quiz / store / review / log(대시보드) / school / mid / bee / peppa
+auth(로그인) / welcome / place(레벨테스트) / home / learn / quiz / store / review / log(대시보드) / school / mid / bee / peppa / song
 
 렌더 함수는 각 화면당 하나: `renderAuth, renderWelcome, renderPQ, renderHome, renderCard, renderEx, renderSpeak, renderQ, renderStore, renderReview, renderLog`
 모두 문자열로 HTML을 만들어 `innerHTML`에 넣는 방식이다. 이 패턴을 유지할 것.
@@ -411,6 +411,19 @@ auth(로그인) / welcome / place(레벨테스트) / home / learn / quiz / store
 - 테스트: 프로젝트 파일 `tests/peppa.test.js`(정상 흐름·편법 64개) · `tests/peppa-fuzz.test.js`(막 누르기, 번 돈 0원이어야)
   · `tests/peppa-lock.test.js`(유튜브 덮개·멈춤 가림·끝 15초·크게, 기기 3종 60개) · `tests/peppa-speakgate.test.js`(말 안 하면 못 넘어감 19개) · `tests/peppa-easy.test.js`(쉬운 문장·판 옮기기·채점·후보·소리 파일 26개)
   · `tests/peppa-localvideo.test.js`(내 영상 넣기, 진짜 영상 파일로 약 3분 — ffmpeg 로 150초·30초 시험 영상을 /tmp/vid 에 만들어 둘 것).
+
+## 🎤 노래로 배우기 (2026-12-29 대표 요청 「존박 맥도날드 랩을 1·0.7·0.5배로 가사 띄워 배우게」) — 되돌리지 말 것
+
+화면 `scr-song`, 홈 카드(페파피그 밑) → `goSong()`. 함수는 전부 `sg` 로 시작.
+- **노래를 내려받거나 저장소·앱에 넣지 않는다**(저작권, 저장소·사이트가 공개). 대표는 「음원을 받아 배속 파일로」를 원했지만 유튜브 공식 플레이어(IFrame API, `ppYTReady` 재사용)를 앱 안에 띄우고 속도만 바꾼다.
+- 기본 영상 `SONG_DEF.yt` = 존박 채널 「존이냐박이냐」(@johnorpark) 원본 `PnaKtFPlKoo`(26분 30초 영상 안에 랩이 들어 있다). ✏️ 에서 다른 유튜브 주소로 바꿀 수 있다(`sgYtId`).
+- **속도**: 1배 · 느리게 · 🐢 0.5배. 유튜브가 그 영상에 주는 목록(`getAvailablePlaybackRates`)에 0.7 이 있으면 0.7, 없으면 0.75 — **단추 글자도 실제 속도로**(`SG.slow`). 2026-12-29 원본 영상은 0.25·0.5·0.75·1… 만 줘서 0.75배다.
+- **가사는 저장소에 옮겨 적지 않는다**(코드·시험·화면 사진 모두). 부모가 ✏️ 에서 붙여넣고 **그 기기 localStorage `ecvs-song` 에만** 저장. `S`·서버에 넣지 말 것(공용 시트로 간다).
+- **⏱️ 박자 맞추기**: 노래를 틀고 줄을 부르기 시작할 때마다 「👆 지금 이 줄!」 → 줄마다 영상 시각(초)을 `t[]` 에 적는다. 영상 시각이라 속도를 바꿔도 맞다.
+  그 뒤: 지금 줄 노랗게(0.35초 먼저 켬) · 줄 누르면 그 자리로 · 🔁 이 줄 반복 · ⏮ = 첫 줄 1초 앞. 가사 줄 수나 영상을 바꾸면 박자는 지운다.
+- 유튜브 단추는 끄고(`controls:0`) 우리 단추(▶/⏸·⏪5초·10초⏩·⏮·진행 막대). 첫 재생 뒤 덮개 `#sgShield` 가 영상 안 링크를 막고, 멈추거나 끝나면 영상을 가린다(추천 썸네일).
+- 영머니 없음(공부했는지 앱이 확인할 길이 없다). `go()` 가 `sgStop()` 으로 영상을 멈춘다.
+- 시험: 프로젝트 파일 `tests/song.test.js`(가짜 유튜브 플레이어, 0.7 있는/없는 영상 두 판 37개, 포트 인자 기본 8765). 시험 가사는 직접 지은 문장만.
 
 ## 오프라인 (2026-09-11 신설)
 
