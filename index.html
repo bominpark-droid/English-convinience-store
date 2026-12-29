@@ -434,6 +434,15 @@ nav button.on .ni{transform:scale(1.12)}
 .gbox .bt{transform:rotateX(-90deg) translateZ(55px);filter:brightness(.6)}
 .gbox .bw1{position:absolute;left:50%;top:-30px;font-size:54px;font-weight:normal;transform:translateX(-50%) translateZ(0);animation:gbow 1s ease-in-out infinite}
 @keyframes gbow{50%{transform:translateX(-50%) translateY(-6px) scale(1.08)}}
+.csim-l{font-size:13px;text-align:center;margin:8px 0 4px}
+.csim-t{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+.csim-t th,.csim-t td{padding:6px 3px;text-align:center;border-bottom:1px dashed var(--line)}
+.csim-t th{color:var(--sub);font-weight:normal;font-size:12px}
+.csim-sum{background:#FAFAFA;border:2px solid var(--line);border-radius:14px;padding:8px 12px;font-size:13px}
+.csim-sum div{display:flex;justify-content:space-between;gap:8px;padding:4px 0}
+.csim-sum .up b{color:#2E7D32}.csim-sum .dn b{color:#C62828}
+.csim-d{margin-top:8px;font-size:13px}.csim-d summary{cursor:pointer;color:var(--sub)}
+.csim-it{display:inline-block;margin:3px 6px 3px 0;padding:3px 8px;border-radius:10px;background:#F3F3F3}
 .admrow{display:flex;gap:6px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line)}
 .admrow input{font-family:inherit;font-size:14px;border:2px solid var(--line);border-radius:10px;padding:8px 6px;background:#fff;color:var(--ink);min-width:0}
 .admrow .a-emo{flex:0 0 46px;text-align:center;padding:8px 2px}
@@ -678,7 +687,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026122905;
+const APP_VER = 2026122906;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -2983,12 +2992,13 @@ const CLAW_MIN = Math.min(...CLAW_TIERS.map(t=>t.pr)), CLAW_MAX = Math.max(...CL
 function clawPool(){ return CLAW_PRIZES; }
 function clawTier(pr){ return CLAW_TIERS.find(t=>t.pr===pr) || CLAW_TIERS[0]; }
 function clawEV(){ let W=0, E=0; CLAW_TIERS.forEach(t=>{ W+=t.p; E+=t.p*t.pr; }); return W ? E/W : 0; }
-function pickClawPrize(){
+function pickClawPrize(last){   /* last = 피할 직전 경품 id. 안 주면 S.lastClaw (시뮬레이션·연습은 자기 변수를 넘겨 S 를 안 건드린다) */
+  if(last === undefined) last = (S && S.lastClaw) || "";
   let tot = 0; CLAW_TIERS.forEach(t=>{ tot += t.p; });
   let r = Math.random()*tot, tier = CLAW_TIERS[CLAW_TIERS.length-1];
   for(const t of CLAW_TIERS){ if(r < t.p){ tier = t; break; } r -= t.p; }
   let list = CLAW_PRIZES.filter(x=>x.pr===tier.pr);
-  if(list.length>1 && S && S.lastClaw){ const l2 = list.filter(x=>x.id!==S.lastClaw); if(l2.length) list = l2; }
+  if(list.length>1 && last){ const l2 = list.filter(x=>x.id!==last); if(l2.length) list = l2; }
   return list[Math.floor(Math.random()*list.length)];
 }
 function clawDex(){ if(!S.clawDex || typeof S.clawDex!=="object") S.clawDex = {}; return S.clawDex; }
@@ -3021,18 +3031,25 @@ function askClaw(){
 let CLAWG = null;   /* 기계가 도는 중이면 객체 (모달 바깥을 눌러도 안 닫힌다) */
 const CLAW_SEC = 15;          /* 집게를 움직일 수 있는 시간(초) — 끝나면 저절로 내려간다 */
 const CW = {xmin:-1, xmax:1, zmin:-0.72, zmax:0.72, top:1.9, R:0.15, chX:-0.74, chZ:0.44};
-function doClaw(){
+function doClaw(practice){
   if(CLAWG) return;
-  if(S.money < CLAW_FEE){ askClaw(); return; }
-  const prize = pickClawPrize();
-  S.money -= CLAW_FEE; updateMoney();
-  S.lastClaw = prize.id;
-  const dx = clawDex(); const isNew = !dx[prize.id];
-  dx[prize.id] = (dx[prize.id]||0) + 1;
-  S.buys.unshift({id:"claw", nm:"인형뽑기 🎁 "+prize.nm+" ("+comma(prize.pr)+"원)", emo:prize.emo, pr:CLAW_FEE, date:todayStr(), given:false});
-  logEv("claw",{}); logEv("clawwin",{w:prize.nm, pr:prize.pr}); save();
+  practice = (practice === true) && isParent();   /* 🧪 연습은 부모 모드에서만 — 아이가 부르면 보통 뽑기(1,000원)가 된다 */
+  if(!practice && S.money < CLAW_FEE){ askClaw(); return; }
+  let prize, isNew = false;
+  if(practice){
+    /* 연습: 영머니·영수증·도감·직전 경품·기록·서버 저장 전부 안 건드린다 */
+    prize = pickClawPrize(CLAW_SIM_LAST); CLAW_SIM_LAST = prize.id;
+  } else {
+    prize = pickClawPrize();
+    S.money -= CLAW_FEE; updateMoney();
+    S.lastClaw = prize.id;
+    const dx = clawDex(); isNew = !dx[prize.id];
+    dx[prize.id] = (dx[prize.id]||0) + 1;
+    S.buys.unshift({id:"claw", nm:"인형뽑기 🎁 "+prize.nm+" ("+comma(prize.pr)+"원)", emo:prize.emo, pr:CLAW_FEE, date:todayStr(), given:false});
+    logEv("claw",{}); logEv("clawwin",{w:prize.nm, pr:prize.pr}); save();
+  }
   openModal('<div class="cg">'
-   +'<div class="cg-top"><span class="cg-time" id="cgTime">⏱ '+CLAW_SEC+'</span><b>🕹️ 럭키 집게</b><span class="cg-mn">💰 '+comma(S.money)+'</span></div>'
+   +'<div class="cg-top"><span class="cg-time" id="cgTime">⏱ '+CLAW_SEC+'</span><b>🕹️ 럭키 집게</b><span class="cg-mn">'+(practice ? '🧪 연습(공짜)' : '💰 '+comma(S.money))+'</span></div>'
    +'<div class="cg-cvw"><canvas id="clawCv"></canvas></div>'
    +'<div class="cg-msg" id="cgMsg">버튼을 꾹 눌러서 집게를 움직여!</div>'
    +'<div class="cg-pad">'
@@ -3040,9 +3057,9 @@ function doClaw(){
    +'<button class="cg-k" data-k="l" aria-label="왼쪽">◀</button><span class="cg-ball"></span><button class="cg-k" data-k="r" aria-label="오른쪽">▶</button>'
    +'<span></span><button class="cg-k" data-k="f" aria-label="앞쪽">▼</button><span></span></div>'
    +'<button class="cg-drop" id="cgDrop">집게<br>내려!</button></div></div>');
-  clawStart(prize, isNew);
+  clawStart(prize, isNew, practice);
 }
-function clawStart(prize, isNew){
+function clawStart(prize, isNew, practice){
   const cv = $("#clawCv"); if(!cv) return;
   const wrap = cv.parentNode;
   const W = Math.max(260, wrap.clientWidth || 360);
@@ -3058,7 +3075,7 @@ function clawStart(prize, isNew){
   for(let ix=0; ix<7; ix++) for(let iz=0; iz<5; iz++) add(-0.86+ix*0.287, R, -0.56+iz*0.28);
   for(let ix=0; ix<6; ix++) for(let iz=0; iz<4; iz++) add(-0.72+ix*0.287, R+0.2, -0.42+iz*0.28);
   for(let ix=0; ix<4; ix++) for(let iz=0; iz<2; iz++) if(Math.random()<.8) add(-0.3+ix*0.3+(Math.random()-.5)*.1, R+0.4, -0.28+iz*0.3);
-  CLAWG = {cv, ctx, W, H, prize, isNew, caps, x:0.35, z:-0.05, y:1.62, open:1, ph:"move", t:0, last:0, left:CLAW_SEC,
+  CLAWG = {cv, ctx, W, H, prize, isNew, practice:!!practice, caps, x:0.35, z:-0.05, y:1.62, open:1, ph:"move", t:0, last:0, left:CLAW_SEC,
            keys:{}, target:null, held:null, sway:0, swayV:0, bulb:0, motorT:0, tickS:CLAW_SEC, msg:"", fall:null};
   clawBindPad();
   CLAWG.last = performance.now();
@@ -3313,7 +3330,7 @@ function clawReveal(){
   const G = CLAWG; if(!G) return;
   CLAWG = null;
   const col = G.fall ? G.fall.c : "#FF5C8A";
-  CLAWR = {prize:G.prize, isNew:G.isNew, taps:0, col};
+  CLAWR = {prize:G.prize, isNew:G.isNew, practice:G.practice, taps:0, col};
   openModal('<div class="center cr">'
    +'<h3 style="text-align:center">캡슐이 나왔어! 🎉</h3>'
    +'<p class="sub" id="crHint" style="text-align:center;margin:4px 0 6px">톡! 톡! 톡! <b>3번</b> 눌러서 열어 봐 👆</p>'
@@ -3343,13 +3360,16 @@ function clawTap(){
   setTimeout(()=>{
     const info = $("#crInfo"); if(!info) return;
     const big = p.pr >= 1500;
-    const more = S.money >= CLAW_FEE;
+    const more = !R.practice && S.money >= CLAW_FEE;
     info.innerHTML = '<div class="cr-tag" style="background:linear-gradient(135deg,'+t.col+','+t.col2+')">'+t.tag+'</div>'
      +'<h3 style="text-align:center;margin:6px 0 2px">'+esc(p.nm)+' 당첨!</h3>'
      +'<div class="cr-pr">'+comma(p.pr)+'원짜리!</div>'
-     +'<p class="sub" style="text-align:center;margin:4px 0 6px">'+esc(p.d)+'<br>영수증에 담겼어. 부모님께 보여 드리면 진짜로 받을 수 있어!</p>'
-     +(R.isNew ? '<div class="cr-new">🆕 도감에 새로 모았어! ('+Object.keys(clawDex()).filter(k=>CLAW_PRIZES.some(x=>x.id===k)).length+' / '+CLAW_PRIZES.length+')</div>' : '')
-     +'<div class="btnrow" style="margin-top:10px">'+(more?'<button class="btn yellow" onclick="clawAgain()">한 번 더! 🦾</button>':'')+'<button class="btn ghost" onclick="closeModal()">그만 뽑기</button></div>';
+     +(R.practice
+       ? '<p class="sub" style="text-align:center;margin:4px 0 6px">'+esc(p.d)+'</p><div class="cr-new" style="background:#E3F2FD;border-color:#42A5F5">🧪 연습 뽑기예요 — 영머니·영수증·도감에 아무것도 안 남았어요.</div>'
+         +'<div class="btnrow" style="margin-top:10px"><button class="btn yellow" onclick="clawPractice()">🧪 연습 한 번 더</button><button class="btn ghost" onclick="CLAWR=null;clawSim()">📊 시뮬레이션</button></div>'
+       : '<p class="sub" style="text-align:center;margin:4px 0 6px">'+esc(p.d)+'<br>영수증에 담겼어. 부모님께 보여 드리면 진짜로 받을 수 있어!</p>'
+         +(R.isNew ? '<div class="cr-new">🆕 도감에 새로 모았어! ('+Object.keys(clawDex()).filter(k=>CLAW_PRIZES.some(x=>x.id===k)).length+' / '+CLAW_PRIZES.length+')</div>' : '')
+         +'<div class="btnrow" style="margin-top:10px">'+(more?'<button class="btn yellow" onclick="clawAgain()">한 번 더! 🦾</button>':'')+'<button class="btn ghost" onclick="closeModal()">그만 뽑기</button></div>');
     confetti(); if(big){ setTimeout(confetti, 500); }
     if(p.pr >= 2000){ [523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,i*.11,.25,"triangle",.1)); setTimeout(confetti, 1000); }
     else if(p.pr >= 1500){ [659,784,988,1319].forEach((f,i)=>tone(f,i*.1,.2,"triangle",.1)); }
@@ -3358,6 +3378,48 @@ function clawTap(){
   CLAWR.taps = 3;
 }
 function clawAgain(){ CLAWR = null; closeModal(); askClaw(); }
+/* ── 🧪 부모용 인형뽑기 시뮬레이션 · 공짜 연습 (2026-12-29 대표 요청 「시뮬레이션 돌려 볼 수 있게」) ──
+   - 실제 뽑기와 같은 pickClawPrize 를 쓰되, 직전 경품은 자기 변수 CLAW_SIM_LAST 로 넘긴다.
+   - S(영머니·영수증·도감·lastClaw)·EVQ(기록)·save(서버 저장) 어느 것도 건드리지 않는다. 되돌리지 말 것.
+   - 뽑기값 칩(1,000/1,200)은 비교용 계산일 뿐, 실제 뽑기값 CLAW_FEE 는 안 바뀐다. 부모 모드에서만 열린다. */
+let CLAW_SIM_LAST = "";
+const CLAW_SIM = {fee:CLAW_FEE, n:1000, res:null};
+function clawSimRun(n){
+  let last = ""; const cnt = {}, items = {}; let sum = 0;
+  for(let k=0;k<n;k++){ const p = pickClawPrize(last); last = p.id; cnt[p.pr] = (cnt[p.pr]||0)+1; items[p.id] = (items[p.id]||0)+1; sum += p.pr; }
+  return {n, cnt, items, sum};
+}
+function clawSim(fee, n, rerun){
+  if(!isParent()) return;
+  if(fee) CLAW_SIM.fee = fee;
+  if(n && n !== CLAW_SIM.n){ CLAW_SIM.n = n; rerun = 1; }
+  if(rerun || !CLAW_SIM.res) CLAW_SIM.res = clawSimRun(CLAW_SIM.n);
+  const R = CLAW_SIM.res, F = CLAW_SIM.fee, ev = clawEV();
+  const chip = (on, label, js)=>'<button class="chip'+(on?' on':'')+'" onclick="'+js+'">'+label+'</button>';
+  const rows = CLAW_TIERS.slice().sort((a,b)=>b.pr-a.pr).map(t=>{
+    const c = R.cnt[t.pr]||0, pc = c*100/R.n;
+    return '<tr><td style="color:'+t.col+'">'+t.tag+'</td><td>'+comma(t.pr)+'원</td><td>'+t.p+'%</td><td>'+comma(c)+'번</td><td><b>'+pc.toFixed(1)+'%</b></td></tr>';
+  }).join("");
+  const paid = R.n*F, diff = R.sum - paid, avg = R.sum/R.n, evd = ev - F;
+  const sign = v=> (v>=0?'+':'−')+comma(Math.round(Math.abs(v)));
+  const items = CLAW_PRIZES.slice().sort((a,b)=>b.pr-a.pr).map(p=>'<span class="csim-it">'+p.emo+' '+esc(p.nm)+' <b>'+comma(R.items[p.id]||0)+'</b></span>').join("");
+  openModal('<div class="csim"><h3 style="text-align:center">📊 인형뽑기 시뮬레이션 <span class="sub" style="font-size:12px">(부모용)</span></h3>'
+   +'<p class="sub" style="text-align:center;font-size:12px;margin:4px 0 10px">실제 뽑기와 같은 확률로 여러 판을 돌려 봐요.<br>영머니·영수증·도감·기록에는 아무것도 안 남아요.</p>'
+   +'<div class="csim-l">몇 판?</div><div class="chips" style="justify-content:center">'+chip(R.n===100,'100판','clawSim(0,100)')+chip(R.n===1000,'1,000판','clawSim(0,1000)')+chip(R.n===10000,'10,000판','clawSim(0,10000)')+'</div>'
+   +'<div class="csim-l">뽑기값을 이렇게 놓고 보면? <span class="sub" style="font-size:11px">(비교용 · 실제 뽑기값은 '+comma(CLAW_FEE)+'원 그대로)</span></div><div class="chips" style="justify-content:center">'+chip(F===1000,'1,000원','clawSim(1000)')+chip(F===1200,'1,200원','clawSim(1200)')+'</div>'
+   +'<table class="csim-t"><tr><th>등급</th><th>가격</th><th>설정</th><th>나온 횟수</th><th>나온 비율</th></tr>'+rows+'</table>'
+   +'<div class="csim-sum">'
+   +'<div><span>낸 돈 ('+comma(R.n)+'판 × '+comma(F)+'원)</span><b>'+comma(paid)+'원</b></div>'
+   +'<div><span>받은 경품값 합계</span><b>'+comma(R.sum)+'원</b></div>'
+   +'<div class="'+(diff>=0?'up':'dn')+'"><span>아이 쪽 이득(+)/손해(−)</span><b>'+sign(diff)+'원</b></div>'
+   +'<div><span>한 판 평균 경품값 (이번 결과)</span><b>'+comma(Math.round(avg))+'원</b></div>'
+   +'<div><span>한 판 평균 경품값 (확률표로 계산)</span><b>'+comma(Math.round(ev))+'원</b></div>'
+   +'<div class="'+(evd>=0?'up':'dn')+'"><span>한 판에 아이 쪽 (확률표 기준)</span><b>'+sign(evd)+'원</b></div></div>'
+   +'<details class="csim-d"><summary>경품별 나온 횟수</summary><div>'+items+'</div></details>'
+   +'<div class="btnrow" style="margin-top:12px"><button class="btn" onclick="clawSim(0,0,1)">🔄 다시 돌리기</button><button class="btn yellow" onclick="clawPractice()">🕹️ 연습 뽑기</button></div>'
+   +'<button class="btn ghost" style="margin-top:8px" onclick="closeModal()">닫기</button></div>');
+}
+function clawPractice(){ if(!isParent() || CLAWG) return; CLAWR = null; closeModal(); doClaw(true); }
 function askBuy(id){
   const it = ITEMS.find(x=>x.id===id);
   if(!it || S.money < it.pr) return;
@@ -7752,6 +7814,7 @@ function openSettings(){
    +(isParent() ? '<div class="setrow"><span>🏫 학교 단어 관리</span><button class="minibtn" onclick="closeModal();scEdit()">열기</button></div>' : '')
    +(isParent() ? '<div class="setrow"><span>레벨 테스트 다시 보기</span><button class="minibtn" onclick="closeModal();startPlacement()">시작</button></div>' : '')
    +(isParent() ? '<div class="setrow"><span>🛠 우리 집 상점 꾸미기</span><button class="minibtn" onclick="closeModal();openAdmin()">열기</button></div>' : '')
+   +(isParent() ? '<div class="setrow"><span>📊 인형뽑기 시뮬레이션 · 🕹️ 연습</span><button class="minibtn" onclick="clawSim()">열기</button></div>' : '')
    +(isParent()
       ? '<div class="setrow"><span>🔒 부모 모드</span><div class="mini">'
         +(S.ppin ? '<button class="minibtn" onclick="askPinChange()">번호 바꾸기</button>' : '<button class="minibtn" onclick="askParentSet()">잠금번호 정하기</button>')
