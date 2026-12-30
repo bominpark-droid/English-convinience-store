@@ -687,7 +687,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026123001;
+const APP_VER = 2026123002;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -2164,7 +2164,7 @@ function renderHome(){
    +'<button class="btn sm yellow" style="width:auto" onclick="goPeppa()">가기</button></div>'
    +'<div class="card" style="display:flex;align-items:center;gap:12px;border:2px solid var(--yellow-dk)">'
    +'<span style="font-size:32px">🎤</span><div style="flex:1"><div style="font-size:16px">노래로 배우기</div>'
-   +'<div class="sub" style="font-size:13px">맥도날드 랩 · 천천히 듣고 가사 보기</div></div>'
+   +'<div class="sub" style="font-size:13px">가족 영상 · 천천히 보기</div></div>'
    +'<button class="btn sm yellow" style="width:auto" onclick="goSong()">가기</button></div>'
    +'<div class="card" style="display:flex;align-items:center;gap:12px;border:2px solid var(--yellow-dk)">'
    +'<span style="font-size:32px">🐝</span><div style="flex:1"><div style="font-size:16px">Spelling Bee</div>'
@@ -6793,7 +6793,14 @@ function sgDemo(){
   SG = {demo:1, d:{nm:"체험해 보기", lyr:SG_DEMO_LYR, fn:"체험용 박자 소리", fsz:0, t:SG_DEMO_T.slice(), rate:1}, mode:"view", loop:-1, cur:-1, tap:0, has:0, err:""};
   renderSong(); show("song"); sgStart();
 }
+/* 🎤 노래로 배우기 = 🎬 가족 영상만 (2026-12-30 대표 「음원파일 넣고 가사 넣고 하는 복잡한 부분은 다 없애고 드라이브 영상들만 딱 보이게」) — 되돌리지 말 것
+   예전 음원·가사·박자·꾸러미·체험 화면은 goSongOld() 로 남겨 둔다(기기에 저장된 음원·가사도 안 지운다). */
 function goSong(){
+  stopAudio(); try{ ppStop(); }catch(e){} sgStop(); try{ vidStop(); }catch(e){}
+  $("#scr-song").innerHTML = '<div class="learnhead"><button class="minibtn" onclick="go(\'home\')">← 홈</button><span class="lvbadge">🎤 노래로 배우기</span></div><div id="vidBox"></div>';
+  show("song"); vidRender(); vidLoad();
+}
+function goSongOld(){
   stopAudio(); try{ ppStop(); }catch(e){} sgStop();
   SG = {d:sgLoad(), mode:"view", loop:-1, cur:-1, tap:0, has:0, err:""};
   if(!sgLines().length || !SG.d.fn) SG.mode = "edit";
@@ -7043,6 +7050,7 @@ function sgPush(){
    · 틀 때는 조각들을 하나의 blob 으로 합쳐 <video> 로(속도 1·0.7·0.5배). 아이폰 사파리 blob 끊김 이력 — 신고 오면 이것부터 의심.
    · 영머니 없음. go() 가 vidStop() 으로 멈춘다. */
 let VID = {list:null, err:"", busy:{}, play:"", rate:1};
+const VID_RATES = [1, 0.9, 0.8, 0.7, 0.6, 0.5];   /* 대표 지시 2026-12-30: 1배 기본 + 0.9~0.5배 */
 const VID_META = "ecvs-vid";
 function vidMeta(){ try{ return JSON.parse(localStorage.getItem(VID_META) || "null") || {}; }catch(e){ return {}; } }
 function vidMetaSet(m){ try{ localStorage.setItem(VID_META, JSON.stringify(m)); }catch(e){} }
@@ -7091,6 +7099,7 @@ async function vidPlay(id){
 function vidStop(){ const el = document.getElementById("vidEl"); if(el){ try{ el.pause(); }catch(e){} }
   if(VID.url){ try{ URL.revokeObjectURL(VID.url); }catch(e){} VID.url = ""; } VID.play = ""; }
 function vidClose(){ vidStop(); vidRender(); }
+function vidSkip(d){ const el = document.getElementById("vidEl"); if(!el) return; const t = Math.max(0, (el.currentTime||0) + d); el.currentTime = isFinite(el.duration) && el.duration ? Math.min(t, Math.max(0, el.duration - 0.1)) : t; }
 function vidRate(r){ VID.rate = r; const el = document.getElementById("vidEl"); if(el){ try{ el.preservesPitch = true; el.webkitPreservesPitch = true; }catch(e){} el.playbackRate = r; } vidRender(true); }
 async function vidDel(id){
   const x = vidMeta()[id]; if(!x) return;
@@ -7100,13 +7109,13 @@ async function vidDel(id){
 }
 function vidRender(onlyRate){
   const box = document.getElementById("vidBox"); if(!box) return;
-  const rates = '<div style="display:flex;gap:6px;margin-top:8px">'+[[1,"1배"],[0.7,"0.7배"],[0.5,"🐢 0.5배"]].map(o=>'<button class="minibtn'+(VID.rate===o[0]?" on":"")+'" style="flex:1;font-size:15px" onclick="vidRate('+o[0]+')">'+o[1]+'</button>').join('')+'</div>';
+  const rates = '<div style="display:flex;gap:4px;margin-top:8px;flex-wrap:wrap">'+VID_RATES.map(r=>'<button class="minibtn'+(VID.rate===r?" on":"")+'" style="flex:1;min-width:44px;font-size:14px;padding:6px 2px" onclick="vidRate('+r+')">'+(r===0.5?"🐢":"")+r+'배</button>').join('')+'</div>';
   if(onlyRate){ const r = document.getElementById("vidRates"); if(r) r.innerHTML = rates; return; }
-  let h = '<h2 class="sec" style="margin-top:16px">🎬 가족 영상</h2>';
+  let h = '<h2 class="sec" style="margin-top:16px">🎬 가족 영상</h2>'+(VID.play ? '' : '<div class="sub" style="font-size:13px;margin:0 4px 8px">⬇️ 받기를 한 번 누르면 이 기기에 저장돼. 그다음부터는 ▶ 보기만 누르면 돼.</div>');
   if(VID.play){
     const x = vidMeta()[VID.play] || {};
     h += '<div class="card" style="padding:10px"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:14px;word-break:break-all">'+esc(x.nm||"")+'</b><button class="minibtn" onclick="vidClose()">✖ 닫기</button></div>'
-      +'<video id="vidEl" src="'+VID.url+'" controls playsinline webkit-playsinline style="width:100%;margin-top:8px;border-radius:10px;background:#000"></video><div id="vidRates">'+rates+'</div></div>';
+      +'<video id="vidEl" src="'+VID.url+'" controls playsinline webkit-playsinline style="width:100%;margin-top:8px;border-radius:10px;background:#000"></video><div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm ghost" style="flex:1" onclick="vidSkip(-5)">⏪ 5초</button><button class="btn sm ghost" style="flex:1" onclick="vidSkip(5)">5초 ⏩</button></div><div id="vidRates">'+rates+'</div></div>';
   }
   const m = vidMeta();
   if(VID.err === "login") h += '<div class="sub" style="font-size:13px;margin:0 4px">로그인하면 부모님이 넣어 둔 영상이 여기 나와.</div>';
@@ -8389,7 +8398,7 @@ async function bootUser(){
   if(storageMode==="none") $("#saveWarn").style.display="block";
   updateMoney(); updateSyncDot(); startTimeTracker();
   if(SESSION) flushServer();
-  if(SESSION) setTimeout(()=>{ try{ sgSync(); }catch(e){} }, 2500);   /* ☁️ 가족 노래 자동 받기 */
+  /* ☁️ 가족 노래 자동 받기(sgSync)는 2026-12-30 서버에서 songget 을 뺐으므로 부르지 않는다 (노래 화면 = 가족 영상만) */
   if(!S.placed){ renderWelcome(); show("welcome"); }
   else {
     pickDay();

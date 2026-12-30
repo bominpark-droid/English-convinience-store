@@ -419,6 +419,12 @@ auth(로그인) / welcome / place(레벨테스트) / home / learn / quiz / store
 
 ## 🎤 노래로 배우기 (2026-12-29 대표 요청 「존박 맥도날드 랩을 1·0.7·0.5배로 가사 띄워 배우게」) — 되돌리지 말 것
 
+> **2026-12-30 대표 지시로 노래 화면 = 🎬 가족 영상 목록만** — 「음원파일 넣고 가사 넣고 하는 복잡한 부분은 다 없애고 드라이브에 올려진 영상들만 딱 보이게,
+> .5·.6·.7·.8·.9배속, 앞뒤 5초 단추」. `goSong()` 은 `vidBox` 하나만 그린다. 속도 `VID_RATES` = 1(기본)·0.9·0.8·0.7·0.6·0.5, `vidSkip(±5)`.
+> 아래 음원·가사·박자·꾸러미·체험 기능은 **코드와 기기 저장 데이터를 지우지 않고** `goSongOld()` 로 남겨 둔다(대표가 되돌릴 수 있게).
+> 서버는 `songget/songput` 을 뺐다 → 부팅 때 `sgSync()` 를 안 부른다. 영상 허용 = 비공개 Code.gs 의 가족 아이디 목록 + 관리자 + 시트 「영상허용」 탭 A열(서버 재배포 없이 가족 추가).
+> 가입은 누구나 되므로(가입 문 없음) **로그인 사용자 전체에 열지 말 것.** 가족 아이디를 이 공개 저장소에 적지 말 것.
+
 화면 `scr-song`, 홈 카드(페파피그 밑) → `goSong()`. 함수는 전부 `sg` 로 시작.
 - **음원 파일 방식**. 처음엔 유튜브 플레이어로 만들었다가 같은 날 대표 지시 「유튜브 링크로 하면 안 돼, 음원으로」로 유튜브를 뺐다.
   부모가 가진 음원 파일을 ✏️ 에서 고르면 **그 기기 IndexedDB(`ecvs-pp-video` 저장소, 키 `SONG_AKEY` = `__song`)에만** 저장(`ppVidPut` 재사용). 서버·저장소·`S` 로 보내지 않는다.
@@ -509,7 +515,7 @@ index.html · quest.html · 구글 글꼴을 캐시한다.
 
 ## 서버(Code.gs) 연동
 
-액션: `signup | login | load | save | tts | items | saveitems | qload | qsave | songget | songput`
+액션: `signup | login | load | save | tts | items | saveitems | qload | qsave | vidlist | vidget` (songget·songput 은 2026-12-30 뺌)
 - **Code.gs 는 공개 저장소에 두지 않는다**(2026-12-29 실수로 올라갔다가 대표 지시로 내림, `.gitignore` 에 넣음 — 지난 기록 커밋 65ba673 에는 남아 있다). 최신 사본은 프로젝트 파일 `private/server/Code.gs`.
 - `items`: 상점 목록 읽기(인증 불필요). '상점' 탭이 비어 있으면 `items:null` → 앱은 내장 기본값 사용.
 - `saveitems`: 관리자만 상점 목록 저장. 관리자는 Code.gs 상단 `ADMIN_IDS` 배열의 아이디.
