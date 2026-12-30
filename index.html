@@ -687,7 +687,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026123003;
+const APP_VER = 2026123004;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -7059,9 +7059,19 @@ async function vidLoad(){
   if(!SESSION || !SERVER_URL){ VID.err = "login"; vidRender(); return; }
   VID.err = "";
   try{ const j = await api("vidlist", {uid:SESSION.uid, token:SESSION.token}, 30000); VID.list = j.vids || []; VID.chunk = j.chunk || 5242880; }
-  catch(e){ const m = String(e && e.message || e); VID.err = m === "notallowed" ? "notallowed" : m === "bad-action" ? "old" : "net"; }
+  catch(e){ VID.err = vidErrKind(e); VID.errMsg = String(e && e.message || e).slice(0, 40); }
   vidRender();
 }
+/* 오류 종류를 나눠 보여 준다 (2026-12-30 대표 신고 「인터넷이 되는데도 목록을 못 받았어」 — auth 도 인터넷 문구로 뭉쳐 보였다) */
+function vidErrKind(e){
+  const m = String(e && e.message || e);
+  if(m === "auth") return "auth";
+  if(m === "notallowed") return "notallowed";
+  if(m === "bad-action") return "old";
+  if(!navigator.onLine || /AbortError|Failed to fetch|Load failed|NetworkError|network|aborted|no-server/i.test(m) || (e && e.name === "AbortError") || e instanceof TypeError) return "net";
+  return "srv";
+}
+const VID_LOGIN_BTN = '<button class="btn sm" style="margin-top:8px" onclick="logout()">🔑 다시 로그인하기</button>';
 function vidDone(v, m){ const x = m[v.id]; return !!(x && x.ts === v.ts && x.cn && x.n >= x.cn); }
 async function vidGet(id){
   const v = (VID.list || []).find(x=>x.id === id); if(!v || VID.busy[id]) return;
@@ -7084,7 +7094,9 @@ async function vidGet(id){
       vidRender();
     }
     tapToast("🎬 "+v.nm+" 받기 끝! ▶ 눌러서 봐");
-  }catch(e){ tapToast("😢 받다가 끊겼어. 다시 누르면 이어서 받아."); }
+  }catch(e){ const k = vidErrKind(e);
+    if(k === "auth" || k === "notallowed"){ VID.err = k; VID.busy[id] = 0; vidRender(); return; }
+    tapToast(k === "net" ? "😢 받다가 끊겼어. 다시 누르면 이어서 받아." : "😢 서버에서 못 받았어 ("+String(e && e.message || e).slice(0,30)+"). 다시 눌러 봐."); }
   VID.busy[id] = 0; vidRender();
 }
 async function vidPlay(id){
@@ -7121,6 +7133,8 @@ function vidRender(onlyRate){
   if(VID.err === "login") h += '<div class="sub" style="font-size:13px;margin:0 4px">로그인하면 부모님이 넣어 둔 영상이 여기 나와.</div>';
   else if(VID.err === "notallowed") h += '<div class="sub" style="font-size:13px;margin:0 4px">이 아이디는 노래 영상을 볼 수 없어. 부모님께 말해 줘.</div>';
   else if(VID.err === "old") h += '<div class="sub" style="font-size:13px;margin:0 4px">서버를 새로 바꾸면 영상이 나와 (부모님 할 일). <a href="#" onclick="vidLoad();return false">다시</a></div>';
+  else if(VID.err === "auth") h += '<div class="card" style="font-size:14px;line-height:1.7;word-break:keep-all">🔑 로그인이 풀렸어. 다시 로그인해 줘.<div class="sub" style="font-size:12.5px">같은 아이디로 다른 기기에서 로그인하면 여기 로그인이 풀려. 공부한 건 그대로 있어.</div>'+VID_LOGIN_BTN+'</div>';
+  else if(VID.err === "srv") h += '<div class="sub" style="font-size:13px;margin:0 4px">⚠️ 서버에서 목록을 못 줬어 ('+esc(VID.errMsg||"")+'). 잠시 뒤 <a href="#" onclick="vidLoad();return false">다시</a>. 계속 그러면 이 화면을 찍어 부모님께.</div>';
   else if(VID.err === "net") h += '<div class="sub" style="font-size:13px;margin:0 4px">📴 목록을 못 받았어. 인터넷을 확인하고 <a href="#" onclick="vidLoad();return false">다시</a>.</div>';
   else if(!VID.list) h += '<div class="sub" style="font-size:13px;margin:0 4px">⏳ 목록 받는 중…</div>';
   else if(!VID.list.length) h += '<div class="sub" style="font-size:13px;margin:0 4px">아직 영상이 없어. 부모님이 드라이브 「영어편의점 영상」 폴더에 넣으면 여기 나와.</div>';
