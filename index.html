@@ -687,7 +687,7 @@ async function loadItemsServer(){
    비워 두면 서버 없이 게스트 모드로만 작동합니다. */
 /* 앱 판 번호 = 날짜(YYYYMMDD) + 그날 몇 번째(2자리). **index.html 을 고쳐 올릴 때마다 반드시 올린다.**
    설정 맨 아래에 보이고, 켜져 있는 앱이 서버의 판과 비교해 새 판이면 바꿔 준다(checkNewVer). */
-const APP_VER = 2026122910;
+const APP_VER = 2026123001;
 const SERVER_URL = "https://script.google.com/macros/s/AKfycbzKVP3wfZWfKvYEEKjRNhW5yRLkXX_gGG6MCSy-fVfosxuROAoPSqAT_2M087AMV3mp/exec";
 
 let SESSION = null; /* {uid, name, token, tts} */
@@ -1957,6 +1957,7 @@ function go(tab){
   try{ beeMicAbort(); }catch(e){}
   try{ ppStop(); }catch(e){}
   try{ sgStop(); }catch(e){}
+  try{ vidStop(); }catch(e){}
   stopListen();
   try{ if(MIDAU) MIDAU.pause(); }catch(e){}
   try{ recStop(); }catch(e){}
@@ -7035,6 +7036,97 @@ function sgPush(){
     });
   }).catch(()=>{});
 }
+/* 🎬 가족 영상 (2026-12-30 대표 「내가 가진 노래 영상을 버튼 한 번에 아들 핸드폰에, 드라이브를 활용」) — 되돌리지 말 것
+   · 영상은 대표 비공개 구글 드라이브 「영어편의점 영상」 폴더에만. 서버(vidlist·vidget)가 로그인 열쇠 + 허용 아이디(SONG_IDS·관리자)를 확인하고,
+     그 폴더 안 파일만 5MB 씩 나눠 보낸다(앱스 스크립트 한 번 응답·실행 시간 한도 때문). 공개 저장소·배포 주소·링크 공유엔 안 둔다.
+   · 받은 조각은 그 기기 IndexedDB(ecvs-pp-video, 키 "__vid:<id>:<n>")에만. 끊기면 받은 데까지 이어 받는다. 기록 localStorage ecvs-vid = {id:{nm,size,ts,mime,n,cn}}.
+   · 틀 때는 조각들을 하나의 blob 으로 합쳐 <video> 로(속도 1·0.7·0.5배). 아이폰 사파리 blob 끊김 이력 — 신고 오면 이것부터 의심.
+   · 영머니 없음. go() 가 vidStop() 으로 멈춘다. */
+let VID = {list:null, err:"", busy:{}, play:"", rate:1};
+const VID_META = "ecvs-vid";
+function vidMeta(){ try{ return JSON.parse(localStorage.getItem(VID_META) || "null") || {}; }catch(e){ return {}; } }
+function vidMetaSet(m){ try{ localStorage.setItem(VID_META, JSON.stringify(m)); }catch(e){} }
+function vidMB(b){ return (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + "MB"; }
+async function vidLoad(){
+  if(!SESSION || !SERVER_URL){ VID.err = "login"; vidRender(); return; }
+  VID.err = "";
+  try{ const j = await api("vidlist", {uid:SESSION.uid, token:SESSION.token}, 30000); VID.list = j.vids || []; VID.chunk = j.chunk || 5242880; }
+  catch(e){ const m = String(e && e.message || e); VID.err = m === "notallowed" ? "notallowed" : m === "bad-action" ? "old" : "net"; }
+  vidRender();
+}
+function vidDone(v, m){ const x = m[v.id]; return !!(x && x.ts === v.ts && x.cn && x.n >= x.cn); }
+async function vidGet(id){
+  const v = (VID.list || []).find(x=>x.id === id); if(!v || VID.busy[id]) return;
+  const m = vidMeta(); let x = m[id];
+  if(!x || x.ts !== v.ts || x.size !== v.size){ x = {nm:v.nm, size:v.size, ts:v.ts, mime:v.mime, n:0, cn:Math.ceil(v.size / VID.chunk), ck:VID.chunk}; }
+  try{
+    if(navigator.storage && navigator.storage.estimate){
+      const e = await navigator.storage.estimate();
+      const need = (x.size - x.n * x.ck) * 1.1;
+      if(e && e.quota && e.quota - e.usage < need){ tapToast("😢 이 기기에 자리가 모자라 ("+vidMB(e.quota - e.usage)+" 남음)"); return; }
+    }
+    if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+  }catch(e){}
+  VID.busy[id] = 1; vidRender();
+  try{
+    while(x.n < x.cn){
+      const j = await api("vidget", {uid:SESSION.uid, token:SESSION.token, id:id, n:x.n}, 120000);
+      await ppVidPut("__vid:"+id+":"+x.n, new Blob([sgUnB64(j.b64)], {type:x.mime}));
+      x.n++; const mm = vidMeta(); mm[id] = x; vidMetaSet(mm);
+      vidRender();
+    }
+    tapToast("🎬 "+v.nm+" 받기 끝! ▶ 눌러서 봐");
+  }catch(e){ tapToast("😢 받다가 끊겼어. 다시 누르면 이어서 받아."); }
+  VID.busy[id] = 0; vidRender();
+}
+async function vidPlay(id){
+  const x = vidMeta()[id]; if(!x || x.n < x.cn) return;
+  try{ sgStop(); }catch(e){}
+  const parts = [];
+  for(let n=0;n<x.cn;n++){ const b = await ppVidGet("__vid:"+id+":"+n); if(!b){ tapToast("😢 받은 조각이 없어졌어. 다시 받아 줘."); const m = vidMeta(); delete m[id]; vidMetaSet(m); vidRender(); return; } parts.push(b); }
+  vidStop();
+  VID.play = id; VID.url = URL.createObjectURL(new Blob(parts, {type:x.mime || "video/mp4"}));
+  vidRender();
+}
+function vidStop(){ const el = document.getElementById("vidEl"); if(el){ try{ el.pause(); }catch(e){} }
+  if(VID.url){ try{ URL.revokeObjectURL(VID.url); }catch(e){} VID.url = ""; } VID.play = ""; }
+function vidClose(){ vidStop(); vidRender(); }
+function vidRate(r){ VID.rate = r; const el = document.getElementById("vidEl"); if(el){ try{ el.preservesPitch = true; el.webkitPreservesPitch = true; }catch(e){} el.playbackRate = r; } vidRender(true); }
+async function vidDel(id){
+  const x = vidMeta()[id]; if(!x) return;
+  if(VID.play === id) vidStop();
+  for(let n=0;n<(x.cn||0);n++) await ppVidDel("__vid:"+id+":"+n);
+  const m = vidMeta(); delete m[id]; vidMetaSet(m); tapToast("🧹 이 기기에서 지웠어 (드라이브엔 그대로)"); vidRender();
+}
+function vidRender(onlyRate){
+  const box = document.getElementById("vidBox"); if(!box) return;
+  const rates = '<div style="display:flex;gap:6px;margin-top:8px">'+[[1,"1배"],[0.7,"0.7배"],[0.5,"🐢 0.5배"]].map(o=>'<button class="minibtn'+(VID.rate===o[0]?" on":"")+'" style="flex:1;font-size:15px" onclick="vidRate('+o[0]+')">'+o[1]+'</button>').join('')+'</div>';
+  if(onlyRate){ const r = document.getElementById("vidRates"); if(r) r.innerHTML = rates; return; }
+  let h = '<h2 class="sec" style="margin-top:16px">🎬 가족 영상</h2>';
+  if(VID.play){
+    const x = vidMeta()[VID.play] || {};
+    h += '<div class="card" style="padding:10px"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:14px;word-break:break-all">'+esc(x.nm||"")+'</b><button class="minibtn" onclick="vidClose()">✖ 닫기</button></div>'
+      +'<video id="vidEl" src="'+VID.url+'" controls playsinline webkit-playsinline style="width:100%;margin-top:8px;border-radius:10px;background:#000"></video><div id="vidRates">'+rates+'</div></div>';
+  }
+  const m = vidMeta();
+  if(VID.err === "login") h += '<div class="sub" style="font-size:13px;margin:0 4px">로그인하면 부모님이 넣어 둔 영상이 여기 나와.</div>';
+  else if(VID.err === "notallowed") h += '<div class="sub" style="font-size:13px;margin:0 4px">이 아이디는 가족 영상을 볼 수 없어. 부모님께 말해 줘.</div>';
+  else if(VID.err === "old") h += '<div class="sub" style="font-size:13px;margin:0 4px">서버를 새로 바꾸면 영상이 나와 (부모님 할 일).</div>';
+  else if(VID.err === "net") h += '<div class="sub" style="font-size:13px;margin:0 4px">📴 목록을 못 받았어. 인터넷을 확인하고 <a href="#" onclick="vidLoad();return false">다시</a>.</div>';
+  else if(!VID.list) h += '<div class="sub" style="font-size:13px;margin:0 4px">⏳ 목록 받는 중…</div>';
+  else if(!VID.list.length) h += '<div class="sub" style="font-size:13px;margin:0 4px">아직 영상이 없어. 부모님이 드라이브 「영어편의점 영상」 폴더에 넣으면 여기 나와.</div>';
+  else h += VID.list.map(v=>{
+    const x = m[v.id], done = vidDone(v, m), busy = VID.busy[v.id];
+    const part = x && x.ts === v.ts && !done ? Math.floor(x.n / x.cn * 100) : 0;
+    const btn = done ? '<button class="btn sm" style="width:auto" onclick="vidPlay(\''+v.id+'\')">▶ 보기</button>'
+      : busy ? '<button class="btn sm ghost" style="width:auto" disabled>⏳ '+part+'%</button>'
+      : '<button class="btn sm yellow" style="width:auto" onclick="vidGet(\''+v.id+'\')">⬇️ '+(part ? "이어 받기 "+part+"%" : "받기")+'</button>';
+    return '<div class="card" style="display:flex;align-items:center;gap:8px;padding:10px 12px"><div style="flex:1;min-width:0"><b style="font-size:14px;word-break:break-all">'+esc(v.nm)+'</b><div class="sub" style="font-size:12px">'+vidMB(v.size)+(done?' · ✅ 이 기기에 있어':'')+'</div></div>'+btn
+      +(done && !busy ? '<button class="minibtn" title="이 기기에서 지우기" onclick="vidDel(\''+v.id+'\')">🧹</button>' : '')+'</div>';
+  }).join('');
+  box.innerHTML = h;
+  const el = document.getElementById("vidEl"); if(el){ try{ el.preservesPitch = true; el.webkitPreservesPitch = true; }catch(e){} el.playbackRate = VID.rate; }
+}
 function renderSong(){
   const d = SG.d;
   let h = '<div class="learnhead"><button class="minibtn" onclick="go(\'home\')">← 홈</button><span class="lvbadge">🎤 노래로 배우기</span></div>'
@@ -7056,8 +7148,9 @@ function renderSong(){
       +'<label class="btn sm" style="display:block;text-align:center;margin-top:6px;cursor:pointer">📦 노래 꾸러미 넣기<input type="file" onchange="sgPackPick(this)" style="display:none"></label>'
       +(d.fn ? '<button class="btn sm ghost" style="margin-top:6px" onclick="sgPackOut()">📦 꾸러미로 내보내기 (다른 기기로 옮기기)</button>' : '')
       +'<div class="sub" style="font-size:12.5px;margin-top:6px">🔒 꾸러미도 이 기기 안에만 저장돼.</div></div>'
-      +'<button class="btn sm yellow" style="margin-top:4px" onclick="sgDemo()">🧪 음원 없이 먼저 체험해 보기</button>';
-    $("#scr-song").innerHTML = h; return;
+      +'<button class="btn sm yellow" style="margin-top:4px" onclick="sgDemo()">🧪 음원 없이 먼저 체험해 보기</button>'
+      +'<div id="vidBox"></div>';
+    $("#scr-song").innerHTML = h; vidRender(); if(!VID.list) vidLoad(); return;
   }
   h += '<div class="card" style="padding:12px 14px">'
     +'<div class="sub" id="sgInfo" style="font-size:12.5px;min-height:18px"></div>'
@@ -7069,9 +7162,10 @@ function renderSong(){
     +'<button class="btn sm ghost" style="width:auto" onclick="sgRestart()">⏮</button>'
     +'<span class="sub" id="sgTime" style="font-size:13px;margin-left:auto">0:00</span></div>'
     +'<div style="display:flex;gap:6px;margin-top:8px" id="sgRates"></div></div>'
-    +'<div id="sgBody"></div>';
+    +'<div id="sgBody"></div>'+(SG.demo ? '' : '<div id="vidBox"></div>');
   $("#scr-song").innerHTML = h;
   renderSongBody(); sgInfo();
+  if(!SG.demo){ vidRender(); if(!VID.list) vidLoad(); }
 }
 function renderSongBody(){
   const el = $("#sgBody"); if(!el || !SG) return;

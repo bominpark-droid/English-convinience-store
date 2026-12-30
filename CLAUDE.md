@@ -444,6 +444,10 @@ auth(로그인) / welcome / place(레벨테스트) / home / learn / quiz / store
   판 번호 `ts` 가 같으면 파일을 안 받는다(기기 기록 localStorage `ecvs-song-srv` = {ts, fn, t}).
   **덮어쓰지 않는다**: 그 기기에 직접 넣은 노래, 또는 받은 노래라도 그 기기에서 박자를 고쳤으면 그대로. 대표(관리자)가 꾸러미를 넣거나·음원을 바꾸거나·박자를 다 맞추면 `sgPush()` → `songput` 으로 새 판을 올린다(옛 판 파일은 휴지통, 처음 넣은 `SONG_FILE_ID` 는 안 건드림).
   시험: 프로젝트 파일 `tests/song-sync.test.js`(가짜 서버, 15개) · 서버 흉내 `private/server/` 의 Code.gs 를 node 로 돌린 12개.
+- **🎬 가족 영상** (2026-12-30 대표 「내가 가진 노래 영상을 버튼 한 번에 아들 핸드폰에, 드라이브 활용」): 노래 화면 아래 목록. 대표 비공개 드라이브 「영어편의점 영상」 폴더(Code.gs `VID_FOLDER`)에 넣은 영상·소리 파일이 뜬다.
+  서버 `vidlist`·`vidget` 이 열쇠 + 허용 아이디를 보고, **그 폴더 안 파일만**(다른 드라이브 파일은 id 를 알아도 거절) 5MB(`VID_CHUNK`)씩 드라이브 API Range 로 나눠 보낸다. 영상을 더할 때 서버 코드는 안 고친다.
+  앱(`vidLoad·vidGet·vidPlay·vidDel·vidStop`)은 조각을 IndexedDB `__vid:<id>:<n>` 에, 기록은 localStorage `ecvs-vid`. 끊기면 이어 받기, 드라이브에서 파일이 바뀌면(ts) 새로 받기, 🧹 는 그 기기 사본만 지움. `go()` 가 `vidStop()`.
+  시험: 프로젝트 파일 `tests/vid.test.js`(17개, 시험 영상 `tests/vid-audio/t12.mp4`).
 - 영머니 없음(공부했는지 앱이 확인할 길이 없다). `go()` 가 `sgStop()` 으로 노래를 멈춘다.
 - 시험: 프로젝트 파일 `tests/song-demo.test.js`(체험 19개) · `tests/song-tidy.test.js`(정리·구간 제목·크게/흐리게 13개) · `tests/song.test.js`(직접 만든 사인파 소리 — 4분 long.mp3·3초 short.mp3·소리 아닌 bad.mp3 를 ffmpeg 로 `tests/song-audio/` 에. 28개, 인자: 포트 · 소리 폴더). 시험 가사는 직접 지은 문장만.
 
